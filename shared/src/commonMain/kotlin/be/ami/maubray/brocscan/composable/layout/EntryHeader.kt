@@ -11,16 +11,16 @@ import androidx.compose.ui.unit.sp
 import be.ami.maubray.brocscan.Sound
 import be.ami.maubray.brocscan.composable.RadioGroup
 import be.ami.maubray.brocscan.createSoundPlayer
-import be.ami.maubray.brocscan.model.Entry
+import be.ami.maubray.brocscan.space_tutorial.cache.Entry
 
 @Composable
 fun EntryHeader(
 	entries: List<Entry>,
-	selected: Entry,
+	selected: Entry?,
 	onSelected: (Entry) -> Unit,
 ) {
 	val soundPlayer = remember { createSoundPlayer() }
-
+	
 	RadioGroup(
 		options = entries,
 		selected = selected,
@@ -28,7 +28,7 @@ fun EntryHeader(
 			if (it != selected) soundPlayer.play(Sound.RIGHT)
 			onSelected(it)
 		},
-		label = { entry -> entry.label },
+		label = { entry -> entry.id },
 		trailing = { entry ->
 			Text(
 				"${entry.scanned}/${entry.total}",

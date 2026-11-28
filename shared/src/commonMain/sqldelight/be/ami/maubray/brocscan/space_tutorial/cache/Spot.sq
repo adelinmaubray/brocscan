@@ -1,0 +1,47 @@
+import kotlin.Boolean;
+
+CREATE TABLE spot (
+    number INTEGER NOT NULL,
+    user TEXT NOT NULL,
+    entry TEXT NOT NULL REFERENCES entry(id) ON DELETE CASCADE,
+    code TEXT NOT NULL UNIQUE,
+    scanned INTEGER AS Boolean NOT NULL DEFAULT 0,
+    refusal INTEGER
+);
+
+selectAllSpots:
+SELECT *
+FROM spot
+ORDER BY entry, number;
+
+selectSpotsByEntry:
+SELECT *
+FROM spot
+WHERE entry = ?
+ORDER BY number;
+
+selectSpotByCode:
+SELECT *
+FROM spot
+WHERE code = ?;
+
+countScannedSpotsByEntry:
+SELECT COUNT(*)
+FROM spot
+WHERE entry = ? AND scanned = 1;
+
+insertSpot:
+INSERT INTO spot(number, user, entry, code, scanned, refusal)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateSpotByCode:
+UPDATE spot
+SET number = ?, user = ?, entry = ?, scanned = ?, refusal = ?
+WHERE code = ?;
+
+deleteSpotByCode:
+DELETE FROM spot
+WHERE code = ?;
+
+removeAllSpots:
+DELETE FROM spot;

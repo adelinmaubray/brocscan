@@ -66,6 +66,9 @@ kotlin {
 		iosMain.dependencies {
 			implementation(libs.sqldelight.native.driver)
 		}
+		jvmMain.dependencies {
+			implementation(libs.sqldelight.sqlite.driver)
+		}
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }

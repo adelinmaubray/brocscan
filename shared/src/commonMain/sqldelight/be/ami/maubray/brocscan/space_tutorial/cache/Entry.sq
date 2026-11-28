@@ -1,0 +1,32 @@
+CREATE TABLE entry (
+    id TEXT NOT NULL PRIMARY KEY,
+    description TEXT NOT NULL,
+    total INTEGER NOT NULL,
+    scanned INTEGER NOT NULL DEFAULT 0
+);
+
+selectAllEntries:
+SELECT *
+FROM entry
+ORDER BY id;
+
+selectEntryById:
+SELECT *
+FROM entry
+WHERE id = ?;
+
+insertEntry:
+INSERT INTO entry(id, description, total, scanned)
+VALUES (?, ?, ?, ?);
+
+updateEntry:
+UPDATE entry
+SET description = ?, total = ?, scanned = ?
+WHERE id = ?;
+
+deleteEntry:
+DELETE FROM entry
+WHERE id = ?;
+
+removeAllEntries:
+DELETE FROM entry;

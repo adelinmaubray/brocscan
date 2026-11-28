@@ -2,7 +2,10 @@ package be.ami.maubray.brocscan
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,19 +14,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import be.ami.maubray.brocscan.composable.contextSnackbar
 import be.ami.maubray.brocscan.composable.layout.*
-import be.ami.maubray.brocscan.model.Entry
+import be.ami.maubray.brocscan.database.BrocRepository
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.name
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 @Preview
-fun App(contentPadding: Dp = 0.dp) {
+fun App(contentPadding: Dp = 0.dp, repository: BrocRepository? = null) {
+	
+	// snackbar
 	val snackbarHostState = remember { SnackbarHostState() }
 	val showSnackbar = contextSnackbar(snackbarHostState)
+	
+	// download file
 	val downloadLauncher = rememberFilePickerLauncher(
 		type = FileKitType.File(extensions = listOf("txt")),
 		onError = { failure -> showSnackbar("Download failed: ${failure.message}") }
@@ -32,12 +38,8 @@ fun App(contentPadding: Dp = 0.dp) {
 	}
 	
 	// entries radio button
-	val entries = listOf(
-		Entry(label = "Entrée A", scanned = 0, total = 5),
-		Entry(label = "Entrée B", scanned = 0, total = 10),
-		Entry(label = "Entrée C", scanned = 0, total = 15)
-	)
-	var entry by remember { mutableStateOf(entries.first()) }
+	val entries = remember(repository) { repository?.getAllEntries() ?: emptyList() }
+	var selectedEntry by remember(entries) { mutableStateOf(entries.firstOrNull()) }
 	
 	MaterialTheme(
 		colorScheme = appColorScheme,
@@ -64,10 +66,10 @@ fun App(contentPadding: Dp = 0.dp) {
 					) {
 						EntryHeader(
 							entries = entries,
-							selected = entry,
+							selected = selectedEntry,
 							onSelected = {
-								entry = it
-								showSnackbar("${entry.label} selected!")
+								selectedEntry = it
+								showSnackbar("${it.id} selected!")
 							}
 						)
 						

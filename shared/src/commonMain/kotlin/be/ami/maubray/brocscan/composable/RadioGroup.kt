@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun <T> RadioGroup(
 	options: List<T>,
-	selected: T,
+	selected: T?,
 	onSelected: (T) -> Unit,
 	label: (T) -> String,
 	trailing: @Composable (T) -> Unit = {},

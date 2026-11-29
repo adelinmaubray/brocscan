@@ -9,7 +9,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import be.ami.maubray.brocscan.composable.contextSnackbar
@@ -25,17 +24,18 @@ import io.github.vinceglb.filekit.readString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 @Composable
-@Preview
-fun App(contentPadding: Dp = 0.dp, repository: BrocRepository? = null) {
-	
+fun App(contentPadding: Dp = 0.dp) {
+	val repository = koinInject<BrocRepository>()
+
 	// snackbar
 	val snackbarHostState = remember { SnackbarHostState() }
 	val showSnackbar = contextSnackbar(snackbarHostState)
 	
 	// entries radio button
-	var entries by remember(repository) { mutableStateOf(repository?.getAllEntries() ?: emptyList()) }
+	var entries by remember { mutableStateOf(repository.getAllEntries()) }
 	var selectedEntry by remember(entries) { mutableStateOf(entries.firstOrNull()) }
 	
 	// download file
@@ -48,15 +48,13 @@ fun App(contentPadding: Dp = 0.dp, repository: BrocRepository? = null) {
 			try {
 				val spots = parseSpots(file.readString())
 				val newEntries = parseEntriesFromSpots(spots)
-				repository?.let { repo ->
-					newEntries.forEach { entry ->
-						if (repo.getEntry(entry.id) == null) repo.addEntries(listOf(entry))
-						else repo.updateEntryTotal(entry.id, entry.total)
-					}
-					val spotsToSave = spots.filter { repo.getSpotByCode(it.code) == null }
-					repo.addSpots(spotsToSave)
-					showSnackbar("${spotsToSave.size} emplacements importés\n${newEntries.size} entrées mise à jour")
+				newEntries.forEach { entry ->
+					if (repository.getEntry(entry.id) == null) repository.addEntries(listOf(entry))
+					else repository.updateEntryTotal(entry.id, entry.total)
 				}
+				val spotsToSave = spots.filter { repository.getSpotByCode(it.code) == null }
+				repository.addSpots(spotsToSave)
+				showSnackbar("${spotsToSave.size} emplacements importés\n${newEntries.size} entrées mise à jour")
 				entries = newEntries
 			} catch (e: Exception) {
 				if (e is CancellationException) ensureActive()
@@ -125,10 +123,10 @@ fun App(contentPadding: Dp = 0.dp, repository: BrocRepository? = null) {
 								onDownload = { downloadLauncher.launch() },
 								onWrongCode = { showSnackbar("Code incorrect") },
 								onDelete = {
-									val spotCount = repository?.countSpots() ?: 0L
-									val entryCount = repository?.countEntries() ?: 0L
-									repository?.removeAllSpots()
-									repository?.removeAllEntries()
+									val spotCount = repository.countSpots()
+									val entryCount = repository.countEntries()
+									repository.removeAllSpots()
+									repository.removeAllEntries()
 									entries = emptyList()
 									showSnackbar("$spotCount emplacement et\n$entryCount entrées supprimés")
 								}

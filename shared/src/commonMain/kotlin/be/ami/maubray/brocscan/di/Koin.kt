@@ -1,0 +1,20 @@
+package be.ami.maubray.brocscan.di
+
+import org.koin.core.annotation.ComponentScan
+import org.koin.core.annotation.KoinApplication
+import org.koin.core.annotation.Module
+import org.koin.core.context.GlobalContext
+import org.koin.dsl.KoinAppDeclaration
+import org.koin.plugin.module.dsl.startKoin
+
+@Module
+@ComponentScan("be.ami.maubray.brocscan")
+class AppModule
+
+@KoinApplication(modules = [AppModule::class])
+object BrocKoinApp
+
+fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
+    if (GlobalContext.getOrNull() != null) return
+    startKoin<BrocKoinApp> { appDeclaration() }
+}

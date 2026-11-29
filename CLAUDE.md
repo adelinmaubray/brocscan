@@ -53,6 +53,13 @@ Managed via Gradle Version Catalog (`gradle/libs.versions.toml`):
 - **Utilities**: `kotlinx-datetime`
 - **Testing**: `kotlin-test`
 
+## Dependency Injection (Koin)
+
+- Before changing dependency injection, inspect Gradle dependencies and existing definitions to identify whether Koin and its Compiler Plugin are configured; don't assume.
+- Use Koin Annotations style, not the DSL, for Koin definitions. Don't mix styles or migrate existing code unless requested.
+- Prefer constructor injection and keep definitions with their owning feature or Gradle module; use the Koin API appropriate to each entry point rather than `KoinComponent`.
+- For new Koin setups, prefer the Compiler Plugin for compile-time graph checks; don't add Koin KSP artifacts. Consult the matching Koin skill below for setup, migrations, implementation, or diagnosis.
+
 ## FileKit (Kotlin Multiplatform file APIs)
 
 - Docs: https://filekit.mintlify.app (MCP server: https://filekit.mintlify.app/mcp, full text: https://filekit.mintlify.app/llms-full.txt).
@@ -128,11 +135,15 @@ open iosApp/iosApp.xcodeproj
 
 ## Agent Skills
 
-This project has Kotlin agent skills installed (tracked in `skills-lock.json` from `Kotlin/kotlin-agent-skills`).
+This project has agent skills installed (tracked in `skills-lock.json`).
 When working on tasks that match their domain, consult the corresponding skill before generating code or advice.
 
 | Skill                                                  | When to Use                                                                                   |
 |--------------------------------------------------------|-----------------------------------------------------------------------------------------------|
+| `di-migration`                                         | Migrating to Koin 4 and its Compiler Plugin from another DI framework, Koin 3, or Koin KSP    |
+| `koin`                                                 | Implementing or changing Koin dependency injection in the project's existing setup            |
+| `koin-diagnose`                                        | Diagnosing Koin errors, runtime behavior, startup, performance, or memory issues               |
+| `koin-setup`                                           | Adding Koin dependency injection to a project or setting up its first modules                  |
 | `kotlin-backend-jpa-entity-mapping`                    | JPA entity design, identity/equality, relationships, N+1 queries, Kotlin-specific ORM traps   |
 | `kotlin-tooling-agp9-migration`                        | Migrating to Android Gradle Plugin 9.0+ (plugin replacement, DSL migration, module splitting) |
 | `kotlin-tooling-cocoapods-spm-migration`               | Migrating KMP projects from CocoaPods to Swift Package Manager                                |

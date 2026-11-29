@@ -6,16 +6,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
-import be.ami.maubray.brocscan.database.BrocRepository
-import be.ami.maubray.brocscan.database.createAndroidSqlDriver
+import be.ami.maubray.brocscan.di.initKoin
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
+import org.koin.android.ext.koin.androidContext
 
 class MainActivity : ComponentActivity() {
-    private val repository by lazy { BrocRepository(createAndroidSqlDriver(applicationContext)) }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.BLACK)
@@ -23,15 +19,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidVibratorContext.applicationContext = applicationContext
         FileKit.init(this)
+        initKoin { androidContext(applicationContext) }
 
         setContent {
-            App(repository = repository)
+            App()
         }
     }
-}
-
-@Preview
-@Composable
-fun AppAndroidPreview() {
-    App()
 }

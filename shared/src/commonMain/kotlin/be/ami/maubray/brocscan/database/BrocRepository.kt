@@ -5,10 +5,13 @@ import app.cash.sqldelight.db.SqlDriver
 import be.ami.maubray.brocscan.AppDatabase
 import be.ami.maubray.brocscan.Entry
 import be.ami.maubray.brocscan.Spot
+import org.koin.core.annotation.Provided
+import org.koin.core.annotation.Singleton
 
 const val DATABASE_NAME = "brocscan.db"
 
-class BrocRepository(driver: SqlDriver) {
+@Singleton
+class BrocRepository(@Provided driver: SqlDriver) {
 	private val database = AppDatabase(
 		driver = driver,
 		entryAdapter = Entry.Adapter(

@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
 	alias(libs.plugins.kotlinxSerialization)
 	alias(libs.plugins.sqldelight)
+	alias(libs.plugins.koinCompiler)
 }
 
 kotlin {
@@ -45,6 +46,10 @@ kotlin {
     
     sourceSets {
 		commonMain.dependencies {
+			api(project.dependencies.platform(libs.koin.bom))
+			api(libs.koin.core)
+			api(libs.koin.annotations)
+			implementation(libs.koin.compose)
 			implementation(libs.compose.runtime)
 			implementation(libs.compose.foundation)
 			implementation(libs.compose.material3)
@@ -63,6 +68,7 @@ kotlin {
 			implementation(libs.compose.uiToolingPreview)
 			implementation(libs.compose.uiTooling)
 			implementation(libs.sqldelight.android.driver)
+			api(libs.koin.android)
 		}
 		iosMain.dependencies {
 			implementation(libs.sqldelight.native.driver)

@@ -1,6 +1,34 @@
 {
   "version": 2,
   "skills": {
+    "di-migration": {
+      "source": "InsertKoinIO/koin-skills",
+      "commit": "6bc99c1b0dba783f4cf70b7396c7ff563e5b269d",
+      "sourceType": "github",
+      "skillPath": "skills/di-migration/SKILL.md",
+      "computedHash": "6a4d8f427862a1c8d9477882b163339ce719497ef21e9a657eda71f36ada836e"
+    },
+    "koin": {
+      "source": "InsertKoinIO/koin-skills",
+      "commit": "6bc99c1b0dba783f4cf70b7396c7ff563e5b269d",
+      "sourceType": "github",
+      "skillPath": "skills/koin/SKILL.md",
+      "computedHash": "00e2f0f92ec3c35d644ccae0401886ddb80d4bf6783b25e4ef238123b53f60d0"
+    },
+    "koin-diagnose": {
+      "source": "InsertKoinIO/koin-skills",
+      "commit": "6bc99c1b0dba783f4cf70b7396c7ff563e5b269d",
+      "sourceType": "github",
+      "skillPath": "skills/koin-diagnose/SKILL.md",
+      "computedHash": "661c4a57e640a88ae7ae196fadb8c3608af47347372f1f0e82d6267f4a150905"
+    },
+    "koin-setup": {
+      "source": "InsertKoinIO/koin-skills",
+      "commit": "6bc99c1b0dba783f4cf70b7396c7ff563e5b269d",
+      "sourceType": "github",
+      "skillPath": "skills/koin-setup/SKILL.md",
+      "computedHash": "fbec60cc55400858c105bfb20589b192a0069453c99588f1fadd56bbae33e172"
+    },
     "kotlin-backend-jpa-entity-mapping": {
       "source": "Kotlin/kotlin-agent-skills",
       "commit": "087f5689c1934135ed58718cdf524525e452b7e9",

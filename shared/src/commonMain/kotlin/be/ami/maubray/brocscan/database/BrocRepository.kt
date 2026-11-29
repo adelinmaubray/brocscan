@@ -1,14 +1,21 @@
 package be.ami.maubray.brocscan.database
 
+import app.cash.sqldelight.ColumnAdapter
 import app.cash.sqldelight.adapter.primitive.IntColumnAdapter
 import app.cash.sqldelight.db.SqlDriver
 import be.ami.maubray.brocscan.AppDatabase
 import be.ami.maubray.brocscan.Entry
 import be.ami.maubray.brocscan.Spot
+import kotlinx.datetime.LocalDateTime
 import org.koin.core.annotation.Provided
 import org.koin.core.annotation.Singleton
 
 const val DATABASE_NAME = "brocscan.db"
+
+private val localDateTimeColumnAdapter = object : ColumnAdapter<LocalDateTime, String> {
+	override fun decode(databaseValue: String): LocalDateTime = LocalDateTime.parse(databaseValue)
+	override fun encode(value: LocalDateTime): String = value.toString()
+}
 
 @Singleton
 class BrocRepository(@Provided driver: SqlDriver) {
@@ -17,7 +24,8 @@ class BrocRepository(@Provided driver: SqlDriver) {
 		entryAdapter = Entry.Adapter(
 			totalAdapter = IntColumnAdapter,
 			scannedAdapter = IntColumnAdapter
-		)
+		),
+		spotAdapter = Spot.Adapter(scannedAdapter = localDateTimeColumnAdapter)
 	)
 	private val entryQueries = database.entryQueries
 	private val spotQueries = database.spotQueries
@@ -70,7 +78,7 @@ class BrocRepository(@Provided driver: SqlDriver) {
 
 	fun countScannedSpots(entryId: String): Long = spotQueries.countScannedSpotsByEntry(entryId).executeAsOne()
 
-	fun addSpot(number: String, user: String, entryId: String, code: String, scanned: Boolean, refusal: Long?) {
+	fun addSpot(number: String, user: String, entryId: String, code: String, scanned: LocalDateTime?, refusal: Long) {
 		spotQueries.insertSpot(number, user, entryId, code, scanned, refusal)
 	}
 
@@ -82,7 +90,7 @@ class BrocRepository(@Provided driver: SqlDriver) {
 		}
 	}
 
-	fun updateSpot(code: String, number: String, user: String, entryId: String, scanned: Boolean, refusal: Long?) {
+	fun updateSpot(code: String, number: String, user: String, entryId: String, scanned: LocalDateTime?, refusal: Long) {
 		spotQueries.updateSpotByCode(number, user, entryId, scanned, refusal, code)
 	}
 

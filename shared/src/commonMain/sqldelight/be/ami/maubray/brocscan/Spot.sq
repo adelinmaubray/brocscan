@@ -1,12 +1,12 @@
-import kotlin.Boolean;
+import kotlinx.datetime.LocalDateTime;
 
 CREATE TABLE spot (
     number TEXT NOT NULL,
     user TEXT NOT NULL,
     entry TEXT NOT NULL REFERENCES entry(id) ON DELETE CASCADE,
     code TEXT NOT NULL UNIQUE,
-    scanned INTEGER AS Boolean NOT NULL DEFAULT 0,
-    refusal INTEGER
+    scanned TEXT AS LocalDateTime,
+    refusal INTEGER NOT NULL DEFAULT 0
 );
 
 selectAllSpots:
@@ -32,7 +32,7 @@ WHERE code = ?;
 countScannedSpotsByEntry:
 SELECT COUNT(*)
 FROM spot
-WHERE entry = ? AND scanned = 1;
+WHERE entry = ? AND scanned IS NOT NULL;
 
 insertSpot:
 INSERT INTO spot(number, user, entry, code, scanned, refusal)

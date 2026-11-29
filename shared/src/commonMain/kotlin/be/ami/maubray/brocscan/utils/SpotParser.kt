@@ -16,7 +16,7 @@ fun parseSpots(content: String): List<Spot> =
 			user = fields[3].trim(),
 			entry = fields[2].trim(),
 			code = fields[1].trim(),
-			scanned = false,
-			refusal = null,
+			scanned = null,
+			refusal = 0,
 		)
 	}

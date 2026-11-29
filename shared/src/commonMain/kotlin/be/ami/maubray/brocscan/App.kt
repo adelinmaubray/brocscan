@@ -16,20 +16,31 @@ import be.ami.maubray.brocscan.composable.layout.*
 import be.ami.maubray.brocscan.database.BrocRepository
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
+import be.ami.maubray.brocscan.utils.formatSpotsForExport
 import be.ami.maubray.brocscan.utils.parseEntriesFromSpots
 import be.ami.maubray.brocscan.utils.parseSpots
+import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.dialogs.openFileSaver
 import io.github.vinceglb.filekit.readString
+import io.github.vinceglb.filekit.writeString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
+import kotlin.time.Clock
+
 
 @Composable
 fun App(contentPadding: Dp = 0.dp) {
 	val repository = koinInject<BrocRepository>()
-
+	
 	// snackbar
 	val snackbarHostState = remember { SnackbarHostState() }
 	val showSnackbar = contextSnackbar(snackbarHostState)
@@ -62,7 +73,7 @@ fun App(contentPadding: Dp = 0.dp) {
 			}
 		}
 	}
-
+	
 	
 	MaterialTheme(
 		colorScheme = appColorScheme,
@@ -119,7 +130,24 @@ fun App(contentPadding: Dp = 0.dp) {
 								}
 							)
 							DataActions(
-								onUpload = { showSnackbar("Will upload data") },
+								onUpload = {
+									scope.launch {
+										try {
+											val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+											val format =LocalDateTime.Format { year(); char('-'); monthNumber(); char('-'); day(); char('_'); hour(); char('-'); minute(); char('-'); second() }
+											val spots = repository.getAllSpots()
+											val fileName = "qr_code_export_" + now.format(format)
+											val file = FileKit.openFileSaver(suggestedName = fileName, defaultExtension = "txt")
+											if (file != null) {
+												file.writeString(formatSpotsForExport(spots))
+												showSnackbar("${spots.size} emplacements exportés")
+											}
+										} catch (e: Exception) {
+											if (e is CancellationException) ensureActive()
+											showSnackbar("Export failed: ${e.message}")
+										}
+									}
+								},
 								onDownload = { downloadLauncher.launch() },
 								onWrongCode = { showSnackbar("Code incorrect") },
 								onDelete = {

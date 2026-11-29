@@ -17,19 +17,29 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import be.ami.maubray.brocscan.Sound
+import be.ami.maubray.brocscan.composable.Snackbar
 import be.ami.maubray.brocscan.createSoundPlayer
+import be.ami.maubray.brocscan.database.EntryRepository
+import be.ami.maubray.brocscan.database.SpotRepository
 import be.ami.maubray.brocscan.style.GREEN
 import be.ami.maubray.brocscan.style.RED
+import be.ami.maubray.brocscan.utils.FileUtils
+import org.koin.compose.koinInject
 
 private const val DELETE_SECRET_CODE = "4738"
 
 @Composable
-fun DataActions(
-	onUpload: () -> Unit,
-	onDownload: () -> Unit,
-	onDelete: () -> Unit,
-	onWrongCode: () -> Unit = {},
-) {
+fun DataActions() {
+	
+	// injection
+	val spotRepository = koinInject<SpotRepository>()
+	val entryRepository = koinInject<EntryRepository>()
+	val snackbar = koinInject<Snackbar>()
+	val fileUtils = koinInject<FileUtils>()
+	
+	// download file
+	val scope = rememberCoroutineScope()
+	val downloadLauncher = fileUtils.downloadLauncher(scope)
 	
 	val soundPlayer = remember { createSoundPlayer() }
 	var showDeleteDialog by remember { mutableStateOf(false) }
@@ -44,7 +54,7 @@ fun DataActions(
 			tint = MaterialTheme.colorScheme.primary,
 			modifier = Modifier
 				.requiredSize(50.dp)
-				.clickable { onDownload() },
+				.clickable { downloadLauncher.launch() },
 		)
 		Icon(
 			imageVector = Icons.TwoTone.CloudUpload,
@@ -52,7 +62,7 @@ fun DataActions(
 			tint = MaterialTheme.colorScheme.secondary,
 			modifier = Modifier
 				.requiredSize(50.dp)
-				.clickable { onUpload() },
+				.clickable { fileUtils.onUpload(scope) },
 		)
 		Icon(
 			imageVector = Icons.TwoTone.Delete,
@@ -82,9 +92,13 @@ fun DataActions(
 					onClick = {
 						showDeleteDialog = false
 						if (secretCode == DELETE_SECRET_CODE) {
-							onDelete()
+							val spotCount = spotRepository.countSpots()
+							val entryCount = entryRepository.countEntries()
+							spotRepository.removeAllSpots()
+							entryRepository.removeAllEntries()
+							snackbar.show("$spotCount emplacement et\n$entryCount entrées supprimés")
 						} else {
-							onWrongCode()
+							snackbar.show("Code incorrect")
 							soundPlayer.play(Sound.WRONG)
 						}
 					},

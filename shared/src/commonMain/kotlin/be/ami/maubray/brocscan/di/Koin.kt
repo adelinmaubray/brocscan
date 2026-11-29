@@ -1,15 +1,21 @@
 package be.ami.maubray.brocscan.di
 
+import be.ami.maubray.brocscan.DeviceVibrator
+import be.ami.maubray.brocscan.createDeviceVibrator
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
+import org.koin.core.annotation.Singleton
 import org.koin.core.context.GlobalContext
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.plugin.module.dsl.startKoin
 
 @Module
 @ComponentScan("be.ami.maubray.brocscan")
-class AppModule
+class AppModule {
+    @Singleton
+    fun provideDeviceVibrator(): DeviceVibrator = createDeviceVibrator()
+}
 
 @KoinApplication(modules = [AppModule::class])
 object BrocKoinApp

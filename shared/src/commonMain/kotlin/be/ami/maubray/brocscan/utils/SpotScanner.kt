@@ -1,22 +1,27 @@
 package be.ami.maubray.brocscan.utils
 
-import be.ami.maubray.brocscan.database.BrocRepository
+import be.ami.maubray.brocscan.composable.Snackbar
+import be.ami.maubray.brocscan.database.EntryRepository
+import be.ami.maubray.brocscan.database.SpotRepository
 import kotlinx.datetime.format
 import org.koin.core.annotation.Singleton
 
 @Singleton
-class SpotScanner(private val repository: BrocRepository) {
+class SpotScanner(
+	private val entryRepository: EntryRepository,
+	private val spotRepository: SpotRepository,
+	private val snackbar: Snackbar,
+) {
 
 	fun scanSpotByCode(
 		code: String,
 		selectedEntryId: String?,
-		showSnackbar: (String) -> Unit,
 	) {
 		try {
-			val spot = repository.getSpotByCode(code)
+			val spot = spotRepository.getSpotByCode(code)
 
 			if (spot == null) {
-				showSnackbar("Donnée invalide: aucun emplacement n'a comme code [$code]")
+				snackbar.show("Donnée invalide: aucun emplacement n'a comme code [$code]")
 				// Vibrate
 				// Wrong sound
 				// Modal
@@ -25,7 +30,7 @@ class SpotScanner(private val repository: BrocRepository) {
 
 			// check the entry
 			if (selectedEntryId != spot.entry) {
-				showSnackbar("Emplacement n°${spot.number} - veuillez vous présentez à l'entrée ${spot.entry}")
+				snackbar.show("Emplacement n°${spot.number} - veuillez vous présentez à l'entrée ${spot.entry}")
 				// Vibrate
 				// Wrong sound
 				// Modal
@@ -34,51 +39,50 @@ class SpotScanner(private val repository: BrocRepository) {
 
 			// check the QR Code as already been scanned
 			if (spot.scanned != null) {
-				showSnackbar("Emplacement n°${spot.number} - QR Code déjà scanné à ${spot.scanned.format(HOUR_FORMAT)} - Déjà refusé : ${spot.refusal}")
+				snackbar.show("Emplacement n°${spot.number} - QR Code déjà scanné à ${spot.scanned.format(HOUR_FORMAT)} - Déjà refusé : ${spot.refusal}")
 				// Vibrate
 				// Wrong sound
 				// Modal
-				repository.spotRefused(spot.number)
+				spotRepository.spotRefused(spot.number)
 				return
 			}
 
 
 			// if all OK update the spot and the entry
-			repository.spotScanned(spot.number)
+			spotRepository.spotScanned(spot.number)
 
-			val entry = repository.getEntry(spot.entry) ?: throw IllegalStateException("Entry does not exist")
-			repository.updateScannedTotal(entry.id)
+			val entry = entryRepository.getEntry(spot.entry) ?: throw IllegalStateException("Entry does not exist")
+			entryRepository.updateScannedTotal(entry.id)
 
-			showSnackbar("Bonne Journée - Emplacement n°${spot.number}")
+			snackbar.show("Bonne Journée - Emplacement n°${spot.number}")
 			// Vibrate
 			// OK sound
 			// Modal
 		} catch (e: Exception) {
-			showSnackbar("Error updating entry: ${e.message}")
+			snackbar.show("Error updating entry: ${e.message}")
 		}
 	}
 
 	fun scanManualEntry(
 		input: String,
 		selectedEntryId: String?,
-		showSnackbar: (String) -> Unit,
 	) {
 		try {
 			val spotNumber = input.dropLast(2)
 			val verificationCode = input.takeLast(2)
-			val spot = repository.getSpotByNumber(spotNumber)
+			val spot = spotRepository.getSpotByNumber(spotNumber)
 
 			if (spot == null || spot.code.takeLast(2) != verificationCode) {
-				showSnackbar("Donnée invalide: [$input] ne correspond à aucun emplacement")
+				snackbar.show("Donnée invalide: [$input] ne correspond à aucun emplacement")
 				// Vibrate
 				// Wrong sound
 				// Modal
 				return
 			}
 
-			scanSpotByCode(spot.code, selectedEntryId, showSnackbar)
+			scanSpotByCode(spot.code, selectedEntryId)
 		} catch (e: Exception) {
-			showSnackbar("Error updating entry: ${e.message}")
+			snackbar.show("Error updating entry: ${e.message}")
 		}
 	}
 }

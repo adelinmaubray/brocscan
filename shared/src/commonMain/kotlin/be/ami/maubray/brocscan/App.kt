@@ -5,89 +5,35 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import be.ami.maubray.brocscan.composable.contextSnackbar
+import be.ami.maubray.brocscan.composable.Snackbar
 import be.ami.maubray.brocscan.composable.layout.*
-import be.ami.maubray.brocscan.database.BrocRepository
+import be.ami.maubray.brocscan.database.EntryRepository
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
 import be.ami.maubray.brocscan.utils.SpotScanner
-import be.ami.maubray.brocscan.utils.formatSpotsForExport
-import be.ami.maubray.brocscan.utils.parseEntriesFromSpots
-import be.ami.maubray.brocscan.utils.parseSpots
-import io.github.vinceglb.filekit.FileKit
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.dialogs.openFileSaver
-import io.github.vinceglb.filekit.readString
-import io.github.vinceglb.filekit.writeString
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.format.char
-import kotlinx.datetime.toLocalDateTime
 import org.koin.compose.koinInject
-import kotlin.time.Clock
 
 
 @Composable
 fun App(contentPadding: Dp = 0.dp) {
-	val repository = koinInject<BrocRepository>()
-	val spotScanner = koinInject<SpotScanner>()
 	
-	// snackbar
-	val snackbarHostState = remember { SnackbarHostState() }
-	val showSnackbar = contextSnackbar(snackbarHostState)
+	// injections
+	val entryRepository = koinInject<EntryRepository>()
+	val spotScanner = koinInject<SpotScanner>()
+	val snackbar = koinInject<Snackbar>()
 	
 	// entries radio button
-	val entries by repository.observeAllEntries().collectAsState(initial = emptyList())
+	val entries by entryRepository.observeAllEntries().collectAsState(initial = emptyList())
 	var selectedEntryId by remember { mutableStateOf<String?>(null) }
 	val selectedEntry = entries.firstOrNull { it.id == selectedEntryId } ?: entries.firstOrNull()
 	
 	// qr code reader
 	var showQrCodeReader by remember { mutableStateOf(false) }
-	
-	// download file
-	val scope = rememberCoroutineScope()
-	val downloadLauncher = rememberFilePickerLauncher(
-		type = FileKitType.File(extensions = listOf("txt")),
-		onError = { failure -> showSnackbar("Download failed: ${failure.message}") }
-	) { file ->
-		if (file != null) scope.launch {
-			try {
-				
-				// parse spots
-				val spots = parseSpots(file.readString())
-				
-				// parse entries
-				val existingById = repository.getAllEntries().associateBy { it.id }
-				val newEntries = parseEntriesFromSpots(spots).map { entry ->
-					val existingEntry = existingById[entry.id]
-					if (existingEntry == null) entry else entry.copy(scanned = existingEntry.scanned)
-				}
-				
-				// add or update entries
-				val (toAdd, toUpdate) = newEntries.partition { existingById[it.id] == null }
-				repository.addEntries(toAdd)
-				toUpdate.forEach { repository.updateEntryTotal(it.id, it.total) }
-				
-				val spotsToSave = spots.filter { repository.getSpotByCode(it.code) == null }
-				repository.addSpots(spotsToSave)
-				showSnackbar("${spotsToSave.size} emplacements importés\n${newEntries.size} entrées mise à jour")
-			} catch (e: Exception) {
-				if (e is CancellationException) ensureActive()
-				showSnackbar("Import failed: ${e.message}")
-			}
-		}
-	}
 	
 	
 	MaterialTheme(
@@ -96,7 +42,7 @@ fun App(contentPadding: Dp = 0.dp) {
 	) {
 		Scaffold(
 			topBar = { appTopBar() },
-			snackbarHost = { SnackbarHost(snackbarHostState) }
+			snackbarHost = { SnackbarHost(snackbar.hostState) }
 		) { paddingValues ->
 			BoxWithConstraints(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
 				val iconSize = maxHeight * 0.35f
@@ -118,7 +64,7 @@ fun App(contentPadding: Dp = 0.dp) {
 							selected = selectedEntry,
 							onSelected = {
 								selectedEntryId = it.id
-								showSnackbar("${it.id} selected!")
+								snackbar.show("${it.id} selected!")
 							}
 						)
 						
@@ -137,9 +83,9 @@ fun App(contentPadding: Dp = 0.dp) {
 									onClose = { showQrCodeReader = false },
 									onCompletion = { code ->
 										showQrCodeReader = false
-										spotScanner.scanSpotByCode(code, selectedEntry?.id, showSnackbar)
+										spotScanner.scanSpotByCode(code, selectedEntry?.id)
 									},
-									onFailure = { message -> showSnackbar("QR Code reader failed: $message") }
+									onFailure = { message -> snackbar.show("QR Code reader failed: $message") }
 								)
 							}
 						}
@@ -151,40 +97,10 @@ fun App(contentPadding: Dp = 0.dp) {
 						) {
 							ManualEntry(
 								onSubmit = { code ->
-									spotScanner.scanManualEntry(code, selectedEntry?.id, showSnackbar)
+									spotScanner.scanManualEntry(code, selectedEntry?.id)
 								}
 							)
-							DataActions(
-								onUpload = {
-									scope.launch {
-										try {
-											val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-											val format = LocalDateTime.Format {
-												year(); char('-'); monthNumber(); char('-'); day(); char('_'); hour(); char('-'); minute(); char('-'); second()
-											}
-											val spots = repository.getAllSpots()
-											val fileName = "qr_code_export_" + now.format(format)
-											val file = FileKit.openFileSaver(suggestedName = fileName, defaultExtension = "txt")
-											if (file != null) {
-												file.writeString(formatSpotsForExport(spots))
-												showSnackbar("${spots.size} emplacements exportés")
-											}
-										} catch (e: Exception) {
-											if (e is CancellationException) ensureActive()
-											showSnackbar("Export failed: ${e.message}")
-										}
-									}
-								},
-								onDownload = { downloadLauncher.launch() },
-								onWrongCode = { showSnackbar("Code incorrect") },
-								onDelete = {
-									val spotCount = repository.countSpots()
-									val entryCount = repository.countEntries()
-									repository.removeAllSpots()
-									repository.removeAllEntries()
-									showSnackbar("$spotCount emplacement et\n$entryCount entrées supprimés")
-								}
-							)
+							DataActions()
 						}
 					}
 				}

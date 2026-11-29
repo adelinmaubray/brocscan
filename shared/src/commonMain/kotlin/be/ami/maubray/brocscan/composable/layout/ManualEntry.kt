@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -21,6 +22,7 @@ fun ManualEntry(
 	onSubmit: (String) -> Unit,
 ) {
 	var verificationCode by remember { mutableStateOf("") }
+	val keyboardController = LocalSoftwareKeyboardController.current
 
 	Row(
 		verticalAlignment = Alignment.Bottom,
@@ -40,6 +42,7 @@ fun ManualEntry(
 			modifier = Modifier
 				.requiredSize(50.dp)
 				.clickable {
+					keyboardController?.hide()
 					onSubmit(verificationCode)
 					verificationCode = ""
 				},

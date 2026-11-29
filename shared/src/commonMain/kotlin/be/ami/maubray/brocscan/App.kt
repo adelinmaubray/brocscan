@@ -16,7 +16,7 @@ import be.ami.maubray.brocscan.composable.layout.*
 import be.ami.maubray.brocscan.database.BrocRepository
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
-import be.ami.maubray.brocscan.utils.HOUR_FORMAT
+import be.ami.maubray.brocscan.utils.SpotScanner
 import be.ami.maubray.brocscan.utils.formatSpotsForExport
 import be.ami.maubray.brocscan.utils.parseEntriesFromSpots
 import be.ami.maubray.brocscan.utils.parseSpots
@@ -41,6 +41,7 @@ import kotlin.time.Clock
 @Composable
 fun App(contentPadding: Dp = 0.dp) {
 	val repository = koinInject<BrocRepository>()
+	val spotScanner = koinInject<SpotScanner>()
 	
 	// snackbar
 	val snackbarHostState = remember { SnackbarHostState() }
@@ -136,50 +137,7 @@ fun App(contentPadding: Dp = 0.dp) {
 									onClose = { showQrCodeReader = false },
 									onCompletion = { code ->
 										showQrCodeReader = false
-										try {
-											val spot = repository.getSpotByCode(code)
-											
-											if (spot == null) {
-												showSnackbar("Donnée invalide: aucun emplacement n'a comme code [$code]")
-												// Vibrate
-												// Wrong sound
-												// Modal
-												return@QrCodeReader
-											}
-											
-											// check the entry
-											if (selectedEntry?.id != spot.entry) {
-												showSnackbar("Emplacement n°${spot.number} - veuillez vous présentez à l'entrée ${spot.entry}")
-												// Vibrate
-												// Wrong sound
-												// Modal
-												return@QrCodeReader
-											}
-											
-											// check the QR Code as already been scanned
-											if (spot.scanned != null) {
-												showSnackbar("Emplacement n°${spot.number} - QR Code déjà scanné à ${spot.scanned.format(HOUR_FORMAT)} - Déjà refusé : ${spot.refusal}")
-												// Vibrate
-												// Wrong sound
-												// Modal
-												repository.spotRefused(spot.number)
-												return@QrCodeReader
-											}
-											
-											
-											// if all OK update the spot and the entry
-											repository.spotScanned(spot.number)
-											
-											val entry = repository.getEntry(spot.entry) ?: throw IllegalStateException("Entry does not exist")
-											repository.updateScannedTotal(entry.id)
-											
-											showSnackbar("Bonne Journée - Emplacement n°${spot.number}")
-											// Vibrate
-											// OK sound
-											// Modal
-										} catch (e: Exception) {
-											showSnackbar("Error updating entry: ${e.message}")
-										}
+										spotScanner.scanSpotByCode(code, selectedEntry?.id, showSnackbar)
 									},
 									onFailure = { message -> showSnackbar("QR Code reader failed: $message") }
 								)
@@ -193,7 +151,7 @@ fun App(contentPadding: Dp = 0.dp) {
 						) {
 							ManualEntry(
 								onSubmit = { code ->
-									showSnackbar("Will do manual entrance [$code]")
+									spotScanner.scanManualEntry(code, selectedEntry?.id, showSnackbar)
 								}
 							)
 							DataActions(

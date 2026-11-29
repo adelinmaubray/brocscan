@@ -56,6 +56,7 @@ kotlin {
 			implementation(libs.androidx.lifecycle.runtimeCompose)
 			implementation(libs.kotlinx.datetime)
 			implementation(libs.sqldelight.runtime)
+			implementation(libs.sqldelight.primitive.adapters)
 			api(libs.filekit.dialogs.compose)
 		}
 		androidMain.dependencies {
@@ -82,7 +83,7 @@ dependencies {
 sqldelight {
 	databases {
 		create("AppDatabase") {
-			packageName.set("be.ami.maubray.brocscan.space_tutorial.cache")
+			packageName.set("be.ami.maubray.brocscan")
 		}
 	}
 }

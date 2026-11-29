@@ -1,7 +1,7 @@
 import kotlin.Boolean;
 
 CREATE TABLE spot (
-    number INTEGER NOT NULL,
+    number TEXT NOT NULL,
     user TEXT NOT NULL,
     entry TEXT NOT NULL REFERENCES entry(id) ON DELETE CASCADE,
     code TEXT NOT NULL UNIQUE,

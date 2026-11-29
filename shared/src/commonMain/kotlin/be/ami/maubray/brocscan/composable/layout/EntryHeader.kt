@@ -8,10 +8,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import be.ami.maubray.brocscan.Entry
 import be.ami.maubray.brocscan.Sound
 import be.ami.maubray.brocscan.composable.RadioGroup
 import be.ami.maubray.brocscan.createSoundPlayer
-import be.ami.maubray.brocscan.space_tutorial.cache.Entry
 
 @Composable
 fun EntryHeader(
@@ -29,6 +29,7 @@ fun EntryHeader(
 			onSelected(it)
 		},
 		label = { entry -> entry.id },
+		labelPrefix = "Entrée ",
 		trailing = { entry ->
 			Text(
 				"${entry.scanned}/${entry.total}",

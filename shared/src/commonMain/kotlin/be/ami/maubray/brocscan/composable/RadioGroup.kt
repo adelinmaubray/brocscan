@@ -18,6 +18,7 @@ fun <T> RadioGroup(
 	selected: T?,
 	onSelected: (T) -> Unit,
 	label: (T) -> String,
+	labelPrefix: String? = null,
 	trailing: @Composable (T) -> Unit = {},
 	modifier: Modifier = Modifier,
 ) {
@@ -36,7 +37,7 @@ fun <T> RadioGroup(
 					modifier = Modifier.scale(1.2f)
 				)
 				Text(
-					label(option),
+					labelPrefix + label(option),
 					color = MaterialTheme.colorScheme.secondary,
 					fontSize = 20.sp
 				)

@@ -1,8 +1,7 @@
 CREATE TABLE entry (
     id TEXT NOT NULL PRIMARY KEY,
-    description TEXT NOT NULL,
-    total INTEGER NOT NULL,
-    scanned INTEGER NOT NULL DEFAULT 0
+    total INTEGER AS kotlin.Int NOT NULL,
+    scanned INTEGER AS kotlin.Int NOT NULL DEFAULT 0
 );
 
 selectAllEntries:
@@ -16,12 +15,17 @@ FROM entry
 WHERE id = ?;
 
 insertEntry:
-INSERT INTO entry(id, description, total, scanned)
-VALUES (?, ?, ?, ?);
+INSERT INTO entry(id, total, scanned)
+VALUES (?, ?, ?);
 
 updateEntry:
 UPDATE entry
-SET description = ?, total = ?, scanned = ?
+SET total = ?, scanned = ?
+WHERE id = ?;
+
+updateEntryTotal:
+UPDATE entry
+SET total = ?
 WHERE id = ?;
 
 deleteEntry:

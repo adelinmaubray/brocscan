@@ -1,9 +1,12 @@
-package be.ami.maubray.brocscan.utils
+package be.ami.maubray.brocscan.singleton
 
 import androidx.compose.runtime.Composable
 import be.ami.maubray.brocscan.composable.Snackbar
 import be.ami.maubray.brocscan.database.EntryRepository
 import be.ami.maubray.brocscan.database.SpotRepository
+import be.ami.maubray.brocscan.utils.formatSpotsForExport
+import be.ami.maubray.brocscan.utils.parseEntriesFromSpots
+import be.ami.maubray.brocscan.utils.parseSpots
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
@@ -23,7 +26,7 @@ import org.koin.core.annotation.Singleton
 import kotlin.time.Clock
 
 @Singleton
-class FileUtils(
+class FileManagement(
 	private val entryRepository: EntryRepository,
 	private val spotRepository: SpotRepository,
 	private val snackbar: Snackbar,

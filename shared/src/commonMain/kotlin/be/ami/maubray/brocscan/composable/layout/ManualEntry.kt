@@ -16,11 +16,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import be.ami.maubray.brocscan.singleton.SpotScanner
+import org.koin.compose.koinInject
 
 @Composable
-fun ManualEntry(
-	onSubmit: (String) -> Unit,
-) {
+fun ManualEntry() {
+
+	// injection
+	val spotScanner = koinInject<SpotScanner>()
+
 	var verificationCode by remember { mutableStateOf("") }
 	val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -43,7 +47,7 @@ fun ManualEntry(
 				.requiredSize(50.dp)
 				.clickable {
 					keyboardController?.hide()
-					onSubmit(verificationCode)
+					spotScanner.scanManualEntry(verificationCode)
 					verificationCode = ""
 				},
 		)

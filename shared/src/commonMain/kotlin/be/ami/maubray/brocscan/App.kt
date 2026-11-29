@@ -12,10 +12,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import be.ami.maubray.brocscan.composable.Snackbar
 import be.ami.maubray.brocscan.composable.layout.*
-import be.ami.maubray.brocscan.database.EntryRepository
+import be.ami.maubray.brocscan.singleton.SpotScanner
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
-import be.ami.maubray.brocscan.utils.SpotScanner
 import org.koin.compose.koinInject
 
 
@@ -23,14 +22,8 @@ import org.koin.compose.koinInject
 fun App(contentPadding: Dp = 0.dp) {
 	
 	// injections
-	val entryRepository = koinInject<EntryRepository>()
 	val spotScanner = koinInject<SpotScanner>()
 	val snackbar = koinInject<Snackbar>()
-	
-	// entries radio button
-	val entries by entryRepository.observeAllEntries().collectAsState(initial = emptyList())
-	var selectedEntryId by remember { mutableStateOf<String?>(null) }
-	val selectedEntry = entries.firstOrNull { it.id == selectedEntryId } ?: entries.firstOrNull()
 	
 	// qr code reader
 	var showQrCodeReader by remember { mutableStateOf(false) }
@@ -59,15 +52,7 @@ fun App(contentPadding: Dp = 0.dp) {
 							.windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
 							.fillMaxSize()
 					) {
-						EntryHeader(
-							entries = entries,
-							selected = selectedEntry,
-							onSelected = {
-								selectedEntryId = it.id
-								snackbar.show("${it.id} selected!")
-							}
-						)
-						
+						EntryHeader()
 						Box(
 							contentAlignment = Alignment.Center,
 							modifier = Modifier
@@ -83,7 +68,7 @@ fun App(contentPadding: Dp = 0.dp) {
 									onClose = { showQrCodeReader = false },
 									onCompletion = { code ->
 										showQrCodeReader = false
-										spotScanner.scanSpotByCode(code, selectedEntry?.id)
+										spotScanner.scanSpotByCode(code)
 									},
 									onFailure = { message -> snackbar.show("QR Code reader failed: $message") }
 								)
@@ -95,11 +80,7 @@ fun App(contentPadding: Dp = 0.dp) {
 							verticalAlignment = Alignment.Bottom,
 							modifier = Modifier.fillMaxWidth()
 						) {
-							ManualEntry(
-								onSubmit = { code ->
-									spotScanner.scanManualEntry(code, selectedEntry?.id)
-								}
-							)
+							ManualEntry()
 							DataActions()
 						}
 					}

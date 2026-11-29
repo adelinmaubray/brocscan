@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.CloudDownload
@@ -13,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -73,8 +75,22 @@ fun DataActions() {
 				.clickable { showDeleteDialog = true },
 		)
 	}
+	
 	if (showDeleteDialog) {
 		var secretCode by remember { mutableStateOf("") }
+		val onConfirm = {
+			showDeleteDialog = false
+			if (secretCode == DELETE_SECRET_CODE) {
+				val spotCount = spotRepository.countSpots()
+				val entryCount = entryRepository.countEntries()
+				spotRepository.removeAllSpots()
+				entryRepository.removeAllEntries()
+				snackbar.show("$spotCount emplacement et\n$entryCount entrées supprimés")
+			} else {
+				snackbar.show("Code incorrect")
+				soundPlayer.play(Sound.WRONG)
+			}
+		}
 		AlertDialog(
 			onDismissRequest = { showDeleteDialog = false },
 			title = { Text("Entrez le code secret") },
@@ -84,24 +100,16 @@ fun DataActions() {
 					onValueChange = { secretCode = it.filter(Char::isDigit) },
 					singleLine = true,
 					visualTransformation = PasswordVisualTransformation(),
-					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+					keyboardOptions = KeyboardOptions(
+						keyboardType = KeyboardType.NumberPassword,
+						imeAction = ImeAction.Done,
+					),
+					keyboardActions = KeyboardActions(onDone = { onConfirm() }),
 				)
 			},
 			confirmButton = {
 				TextButton(
-					onClick = {
-						showDeleteDialog = false
-						if (secretCode == DELETE_SECRET_CODE) {
-							val spotCount = spotRepository.countSpots()
-							val entryCount = entryRepository.countEntries()
-							spotRepository.removeAllSpots()
-							entryRepository.removeAllEntries()
-							snackbar.show("$spotCount emplacement et\n$entryCount entrées supprimés")
-						} else {
-							snackbar.show("Code incorrect")
-							soundPlayer.play(Sound.WRONG)
-						}
-					},
+					onClick = { onConfirm() },
 					colors = ButtonDefaults.textButtonColors(contentColor = GREEN),
 				) { Text("OK") }
 			},

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.CheckCircle
 import androidx.compose.material3.Icon
@@ -15,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import be.ami.maubray.brocscan.singleton.SpotScanner
 import org.koin.compose.koinInject
@@ -27,6 +30,11 @@ fun ManualEntry() {
 
 	var verificationCode by remember { mutableStateOf("") }
 	val keyboardController = LocalSoftwareKeyboardController.current
+	val onSubmit = {
+		keyboardController?.hide()
+		spotScanner.scanManualEntry(verificationCode)
+		verificationCode = ""
+	}
 
 	Row(
 		verticalAlignment = Alignment.Bottom,
@@ -37,6 +45,8 @@ fun ManualEntry() {
 			onValueChange = { verificationCode = it },
 			label = { Text("n° + code") },
 			singleLine = true,
+			keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+			keyboardActions = KeyboardActions(onDone = { onSubmit() }),
 			modifier = Modifier.fillMaxWidth(0.55f),
 		)
 		Icon(
@@ -45,11 +55,7 @@ fun ManualEntry() {
 			tint = MaterialTheme.colorScheme.tertiary,
 			modifier = Modifier
 				.requiredSize(50.dp)
-				.clickable {
-					keyboardController?.hide()
-					spotScanner.scanManualEntry(verificationCode)
-					verificationCode = ""
-				},
+				.clickable { onSubmit() },
 		)
 	}
 }

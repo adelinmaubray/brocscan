@@ -36,29 +36,23 @@ fun App(contentPadding: Dp = 0.dp) {
 					modifier = Modifier
 						.background(MaterialTheme.colorScheme.background)
 						.padding(contentPadding)
+						.windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
 						.fillMaxSize()
 				) {
-					Column(
+					EntryHeader()
+					Box(
+						contentAlignment = Alignment.Center,
 						modifier = Modifier
-							.padding(5.dp)
-							.windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-							.fillMaxSize()
+							.weight(1f)
+							.fillMaxWidth()
+					) { QrCodeScannerIcon(size = qrCodeIconSize) }
+					Row(
+						horizontalArrangement = Arrangement.SpaceBetween,
+						verticalAlignment = Alignment.Bottom,
+						modifier = Modifier.fillMaxWidth()
 					) {
-						EntryHeader()
-						Box(
-							contentAlignment = Alignment.Center,
-							modifier = Modifier
-								.weight(1f)
-								.fillMaxWidth()
-						) { QrCodeScannerIcon(size = qrCodeIconSize) }
-						Row(
-							horizontalArrangement = Arrangement.SpaceBetween,
-							verticalAlignment = Alignment.Bottom,
-							modifier = Modifier.fillMaxWidth()
-						) {
-							ManualEntry()
-							DataActions()
-						}
+						ManualEntry()
+						DataActions()
 					}
 				}
 			}

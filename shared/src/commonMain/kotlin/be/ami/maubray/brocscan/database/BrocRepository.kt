@@ -21,6 +21,8 @@ class BrocRepository(driver: SqlDriver) {
 
 	fun getAllEntries(): List<Entry> = entryQueries.selectAllEntries().executeAsList()
 
+	fun countEntries(): Long = entryQueries.countEntries().executeAsOne()
+
 	fun getEntry(id: String): Entry? = entryQueries.selectEntryById(id).executeAsOneOrNull()
 
 	fun addEntry(id: String, total: Int, scanned: Int) {
@@ -56,6 +58,8 @@ class BrocRepository(driver: SqlDriver) {
 	}
 
 	fun getAllSpots(): List<Spot> = spotQueries.selectAllSpots().executeAsList()
+
+	fun countSpots(): Long = spotQueries.countSpots().executeAsOne()
 
 	fun getSpotsByEntry(entryId: String): List<Spot> = spotQueries.selectSpotsByEntry(entryId).executeAsList()
 

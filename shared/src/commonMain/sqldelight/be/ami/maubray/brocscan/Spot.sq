@@ -14,6 +14,10 @@ SELECT *
 FROM spot
 ORDER BY entry, number;
 
+countSpots:
+SELECT COUNT(*)
+FROM spot;
+
 selectSpotsByEntry:
 SELECT *
 FROM spot

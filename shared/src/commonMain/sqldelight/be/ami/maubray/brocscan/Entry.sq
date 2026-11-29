@@ -9,6 +9,10 @@ SELECT *
 FROM entry
 ORDER BY id;
 
+countEntries:
+SELECT COUNT(*)
+FROM entry;
+
 selectEntryById:
 SELECT *
 FROM entry

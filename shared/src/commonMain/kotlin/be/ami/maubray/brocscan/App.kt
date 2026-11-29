@@ -123,7 +123,15 @@ fun App(contentPadding: Dp = 0.dp, repository: BrocRepository? = null) {
 							DataActions(
 								onUpload = { showSnackbar("Will upload data") },
 								onDownload = { downloadLauncher.launch() },
-								onDelete = { showSnackbar("Will delete data") }
+								onWrongCode = { showSnackbar("Code incorrect") },
+								onDelete = {
+									val spotCount = repository?.countSpots() ?: 0L
+									val entryCount = repository?.countEntries() ?: 0L
+									repository?.removeAllSpots()
+									repository?.removeAllEntries()
+									entries = emptyList()
+									showSnackbar("$spotCount emplacement et\n$entryCount entrées supprimés")
+								}
 							)
 						}
 					}

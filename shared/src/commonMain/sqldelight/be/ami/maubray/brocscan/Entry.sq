@@ -22,18 +22,14 @@ insertEntry:
 INSERT INTO entry(id, total, scanned)
 VALUES (?, ?, ?);
 
-updateEntry:
+updateEntryScanned:
 UPDATE entry
-SET total = ?, scanned = ?
+SET scanned = ?
 WHERE id = ?;
 
 updateEntryTotal:
 UPDATE entry
 SET total = ?
-WHERE id = ?;
-
-deleteEntry:
-DELETE FROM entry
 WHERE id = ?;
 
 removeAllEntries:

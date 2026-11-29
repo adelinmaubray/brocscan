@@ -18,11 +18,10 @@ countSpots:
 SELECT COUNT(*)
 FROM spot;
 
-selectSpotsByEntry:
+selectSpotByNumber:
 SELECT *
 FROM spot
-WHERE entry = ?
-ORDER BY number;
+WHERE number = ?;
 
 selectSpotByCode:
 SELECT *
@@ -38,14 +37,15 @@ insertSpot:
 INSERT INTO spot(number, user, entry, code, scanned, refusal)
 VALUES (?, ?, ?, ?, ?, ?);
 
-updateSpotByCode:
+spotScanned:
 UPDATE spot
-SET number = ?, user = ?, entry = ?, scanned = ?, refusal = ?
-WHERE code = ?;
+SET scanned = ?
+WHERE number = ?;
 
-deleteSpotByCode:
-DELETE FROM spot
-WHERE code = ?;
+spotRefused:
+UPDATE spot
+SET refusal = ?
+WHERE number = ?;
 
 removeAllSpots:
 DELETE FROM spot;

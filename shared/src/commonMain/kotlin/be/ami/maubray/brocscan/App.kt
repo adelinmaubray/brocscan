@@ -16,6 +16,7 @@ import be.ami.maubray.brocscan.composable.layout.*
 import be.ami.maubray.brocscan.database.BrocRepository
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
+import be.ami.maubray.brocscan.utils.HOUR_FORMAT
 import be.ami.maubray.brocscan.utils.formatSpotsForExport
 import be.ami.maubray.brocscan.utils.parseEntriesFromSpots
 import be.ami.maubray.brocscan.utils.parseSpots
@@ -46,8 +47,12 @@ fun App(contentPadding: Dp = 0.dp) {
 	val showSnackbar = contextSnackbar(snackbarHostState)
 	
 	// entries radio button
-	var entries by remember { mutableStateOf(repository.getAllEntries()) }
-	var selectedEntry by remember(entries) { mutableStateOf(entries.firstOrNull()) }
+	val entries by repository.observeAllEntries().collectAsState(initial = emptyList())
+	var selectedEntryId by remember { mutableStateOf<String?>(null) }
+	val selectedEntry = entries.firstOrNull { it.id == selectedEntryId } ?: entries.firstOrNull()
+	
+	// qr code reader
+	var showQrCodeReader by remember { mutableStateOf(false) }
 	
 	// download file
 	val scope = rememberCoroutineScope()
@@ -57,16 +62,25 @@ fun App(contentPadding: Dp = 0.dp) {
 	) { file ->
 		if (file != null) scope.launch {
 			try {
+				
+				// parse spots
 				val spots = parseSpots(file.readString())
-				val newEntries = parseEntriesFromSpots(spots)
-				newEntries.forEach { entry ->
-					if (repository.getEntry(entry.id) == null) repository.addEntries(listOf(entry))
-					else repository.updateEntryTotal(entry.id, entry.total)
+				
+				// parse entries
+				val existingById = repository.getAllEntries().associateBy { it.id }
+				val newEntries = parseEntriesFromSpots(spots).map { entry ->
+					val existingEntry = existingById[entry.id]
+					if (existingEntry == null) entry else entry.copy(scanned = existingEntry.scanned)
 				}
+				
+				// add or update entries
+				val (toAdd, toUpdate) = newEntries.partition { existingById[it.id] == null }
+				repository.addEntries(toAdd)
+				toUpdate.forEach { repository.updateEntryTotal(it.id, it.total) }
+				
 				val spotsToSave = spots.filter { repository.getSpotByCode(it.code) == null }
 				repository.addSpots(spotsToSave)
 				showSnackbar("${spotsToSave.size} emplacements importés\n${newEntries.size} entrées mise à jour")
-				entries = newEntries
 			} catch (e: Exception) {
 				if (e is CancellationException) ensureActive()
 				showSnackbar("Import failed: ${e.message}")
@@ -102,7 +116,7 @@ fun App(contentPadding: Dp = 0.dp) {
 							entries = entries,
 							selected = selectedEntry,
 							onSelected = {
-								selectedEntry = it
+								selectedEntryId = it.id
 								showSnackbar("${it.id} selected!")
 							}
 						)
@@ -115,8 +129,61 @@ fun App(contentPadding: Dp = 0.dp) {
 						) {
 							QrCodeScannerIcon(
 								size = iconSize,
-								onClick = { showSnackbar("QR Code reader opened") }
+								onClick = { showQrCodeReader = true }
 							)
+							if (showQrCodeReader) {
+								QrCodeReader(
+									onClose = { showQrCodeReader = false },
+									onCompletion = { code ->
+										showQrCodeReader = false
+										try {
+											val spot = repository.getSpotByCode(code)
+											
+											if (spot == null) {
+												showSnackbar("Donnée invalide: aucun emplacement n'a comme code [$code]")
+												// Vibrate
+												// Wrong sound
+												// Modal
+												return@QrCodeReader
+											}
+											
+											// check the entry
+											if (selectedEntry?.id != spot.entry) {
+												showSnackbar("Emplacement n°${spot.number} - veuillez vous présentez à l'entrée ${spot.entry}")
+												// Vibrate
+												// Wrong sound
+												// Modal
+												return@QrCodeReader
+											}
+											
+											// check the QR Code as already been scanned
+											if (spot.scanned != null) {
+												showSnackbar("Emplacement n°${spot.number} - QR Code déjà scanné à ${spot.scanned.format(HOUR_FORMAT)} - Déjà refusé : ${spot.refusal}")
+												// Vibrate
+												// Wrong sound
+												// Modal
+												repository.spotRefused(spot.number)
+												return@QrCodeReader
+											}
+											
+											
+											// if all OK update the spot and the entry
+											repository.spotScanned(spot.number)
+											
+											val entry = repository.getEntry(spot.entry) ?: throw IllegalStateException("Entry does not exist")
+											repository.updateScannedTotal(entry.id)
+											
+											showSnackbar("Bonne Journée - Emplacement n°${spot.number}")
+											// Vibrate
+											// OK sound
+											// Modal
+										} catch (e: Exception) {
+											showSnackbar("Error updating entry: ${e.message}")
+										}
+									},
+									onFailure = { message -> showSnackbar("QR Code reader failed: $message") }
+								)
+							}
 						}
 						
 						Row(
@@ -134,7 +201,9 @@ fun App(contentPadding: Dp = 0.dp) {
 									scope.launch {
 										try {
 											val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-											val format =LocalDateTime.Format { year(); char('-'); monthNumber(); char('-'); day(); char('_'); hour(); char('-'); minute(); char('-'); second() }
+											val format = LocalDateTime.Format {
+												year(); char('-'); monthNumber(); char('-'); day(); char('_'); hour(); char('-'); minute(); char('-'); second()
+											}
 											val spots = repository.getAllSpots()
 											val fileName = "qr_code_export_" + now.format(format)
 											val file = FileKit.openFileSaver(suggestedName = fileName, defaultExtension = "txt")
@@ -155,7 +224,6 @@ fun App(contentPadding: Dp = 0.dp) {
 									val entryCount = repository.countEntries()
 									repository.removeAllSpots()
 									repository.removeAllEntries()
-									entries = emptyList()
 									showSnackbar("$spotCount emplacement et\n$entryCount entrées supprimés")
 								}
 							)

@@ -62,7 +62,9 @@ kotlin {
 			implementation(libs.kotlinx.datetime)
 			implementation(libs.sqldelight.runtime)
 			implementation(libs.sqldelight.primitive.adapters)
+			implementation(libs.sqldelight.coroutines.extensions)
 			api(libs.filekit.dialogs.compose)
+			api(libs.qr.kit)
 		}
 		androidMain.dependencies {
 			implementation(libs.compose.uiToolingPreview)

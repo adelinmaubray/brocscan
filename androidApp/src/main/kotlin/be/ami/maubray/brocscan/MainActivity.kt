@@ -10,6 +10,7 @@ import be.ami.maubray.brocscan.di.initKoin
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.init
 import org.koin.android.ext.koin.androidContext
+import qrgenerator.AppContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         AndroidVibratorContext.applicationContext = applicationContext
+        AppContext.set(applicationContext)
         FileKit.init(this)
         initKoin { androidContext(applicationContext) }
 

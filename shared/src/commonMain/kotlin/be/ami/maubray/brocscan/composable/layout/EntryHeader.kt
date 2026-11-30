@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.sp
 import be.ami.maubray.brocscan.Sound
 import be.ami.maubray.brocscan.SoundPlayer
 import be.ami.maubray.brocscan.composable.RadioGroup
-import be.ami.maubray.brocscan.composable.Snackbar
 import be.ami.maubray.brocscan.singleton.EntryService
+import be.ami.maubray.brocscan.singleton.Snackbar
 import org.koin.compose.koinInject
 
 @Composable

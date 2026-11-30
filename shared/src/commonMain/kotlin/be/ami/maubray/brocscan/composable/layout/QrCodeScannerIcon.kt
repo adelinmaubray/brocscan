@@ -9,7 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import be.ami.maubray.brocscan.composable.Snackbar
+import be.ami.maubray.brocscan.singleton.Snackbar
 import be.ami.maubray.brocscan.singleton.SpotScanner
 import org.koin.compose.koinInject
 

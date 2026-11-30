@@ -10,7 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.twotone.CloudDownload
 import androidx.compose.material.icons.twotone.CloudUpload
 import androidx.compose.material.icons.twotone.Delete
-import androidx.compose.material3.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,15 +22,15 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import be.ami.maubray.brocscan.Sound
 import be.ami.maubray.brocscan.SoundPlayer
-import be.ami.maubray.brocscan.composable.Snackbar
+import be.ami.maubray.brocscan.composable.ModalButtonColor
 import be.ami.maubray.brocscan.database.EntryRepository
 import be.ami.maubray.brocscan.database.SpotRepository
-import be.ami.maubray.brocscan.singleton.FileManagement
-import be.ami.maubray.brocscan.style.GREEN
-import be.ami.maubray.brocscan.style.RED
+import be.ami.maubray.brocscan.singleton.*
 import org.koin.compose.koinInject
 
 private const val DELETE_SECRET_CODE = "4738"
+
+
 
 @Composable
 fun DataActions() {
@@ -39,13 +41,60 @@ fun DataActions() {
 	val snackbar = koinInject<Snackbar>()
 	val fileManagement = koinInject<FileManagement>()
 	val soundPlayer = koinInject<SoundPlayer>()
+	val modalManager = koinInject<ModalManager>()
 	
 	// download file
 	val scope = rememberCoroutineScope()
 	val downloadLauncher = fileManagement.downloadLauncher(scope)
 	
-	var showDeleteDialog by remember { mutableStateOf(false) }
-
+	// modal
+	var secretCode by remember { mutableStateOf("") }
+	val onConfirm = remember {
+		{
+			if (secretCode == DELETE_SECRET_CODE) {
+				val spotCount = spotRepository.countSpots()
+				val entryCount = entryRepository.countEntries()
+				spotRepository.removeAllSpots()
+				entryRepository.removeAllEntries()
+				snackbar.show("$entryCount entrées et\n$spotCount emplacements supprimés")
+			} else {
+				snackbar.show("Code incorrect")
+				soundPlayer.play(Sound.WRONG)
+			}
+			secretCode = ""
+		}
+	}
+	
+	val deleteDataModal = remember {
+		ModalData(
+			title = "Entrez le code secret",
+			body = ModalBody.Content(
+				content = {
+					OutlinedTextField(
+						value = secretCode,
+						onValueChange = { secretCode = it.filter(Char::isDigit) },
+						singleLine = true,
+						visualTransformation = PasswordVisualTransformation(),
+						keyboardOptions = KeyboardOptions(
+							keyboardType = KeyboardType.NumberPassword,
+							imeAction = ImeAction.Done,
+						),
+						keyboardActions = KeyboardActions(onDone = {
+							onConfirm()
+							modalManager.dismiss()
+						}),
+					)
+				}
+			),
+			confirmationButton = ModalButton(
+				label = "Ok", color = ModalButtonColor.ERROR, action = onConfirm
+			),
+			dismissButton = ModalButton(
+				label = "Annuler", color = ModalButtonColor.SUCCESS
+			)
+		)
+	}
+	
 	Column(
 		horizontalAlignment = Alignment.End,
 		verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -72,53 +121,7 @@ fun DataActions() {
 			tint = MaterialTheme.colorScheme.error,
 			modifier = Modifier
 				.requiredSize(50.dp)
-				.clickable { showDeleteDialog = true },
-		)
-	}
-	
-	if (showDeleteDialog) {
-		var secretCode by remember { mutableStateOf("") }
-		val onConfirm = {
-			showDeleteDialog = false
-			if (secretCode == DELETE_SECRET_CODE) {
-				val spotCount = spotRepository.countSpots()
-				val entryCount = entryRepository.countEntries()
-				spotRepository.removeAllSpots()
-				entryRepository.removeAllEntries()
-				snackbar.show("$spotCount emplacement et\n$entryCount entrées supprimés")
-			} else {
-				snackbar.show("Code incorrect")
-				soundPlayer.play(Sound.WRONG)
-			}
-		}
-		AlertDialog(
-			onDismissRequest = { showDeleteDialog = false },
-			title = { Text("Entrez le code secret") },
-			text = {
-				OutlinedTextField(
-					value = secretCode,
-					onValueChange = { secretCode = it.filter(Char::isDigit) },
-					singleLine = true,
-					visualTransformation = PasswordVisualTransformation(),
-					keyboardOptions = KeyboardOptions(
-						keyboardType = KeyboardType.NumberPassword,
-						imeAction = ImeAction.Done,
-					),
-					keyboardActions = KeyboardActions(onDone = { onConfirm() }),
-				)
-			},
-			confirmButton = {
-				TextButton(
-					onClick = { onConfirm() },
-					colors = ButtonDefaults.textButtonColors(contentColor = GREEN),
-				) { Text("OK") }
-			},
-			dismissButton = {
-				TextButton(
-					onClick = { showDeleteDialog = false },
-					colors = ButtonDefaults.textButtonColors(contentColor = RED),
-				) { Text("Cancel") }
-			},
+				.clickable { modalManager.showModal(deleteDataModal) },
 		)
 	}
 }

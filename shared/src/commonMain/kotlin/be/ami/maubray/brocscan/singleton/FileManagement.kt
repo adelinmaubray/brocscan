@@ -1,7 +1,6 @@
 package be.ami.maubray.brocscan.singleton
 
 import androidx.compose.runtime.Composable
-import be.ami.maubray.brocscan.composable.Snackbar
 import be.ami.maubray.brocscan.database.EntryRepository
 import be.ami.maubray.brocscan.database.SpotRepository
 import be.ami.maubray.brocscan.utils.formatSpotsForExport

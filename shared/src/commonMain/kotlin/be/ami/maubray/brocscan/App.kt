@@ -10,8 +10,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import be.ami.maubray.brocscan.composable.Snackbar
+import be.ami.maubray.brocscan.composable.Modal
 import be.ami.maubray.brocscan.composable.layout.*
+import be.ami.maubray.brocscan.singleton.Snackbar
 import be.ami.maubray.brocscan.style.appColorScheme
 import be.ami.maubray.brocscan.style.appTypography
 import org.koin.compose.koinInject
@@ -26,6 +27,7 @@ fun App(contentPadding: Dp = 0.dp) {
 		colorScheme = appColorScheme,
 		typography = appTypography()
 	) {
+		Modal()
 		Scaffold(
 			topBar = { appTopBar() },
 			snackbarHost = { SnackbarHost(snackbar.hostState) }

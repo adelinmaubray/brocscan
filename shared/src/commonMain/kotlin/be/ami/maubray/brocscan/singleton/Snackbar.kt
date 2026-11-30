@@ -1,4 +1,4 @@
-package be.ami.maubray.brocscan.composable
+package be.ami.maubray.brocscan.singleton
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState

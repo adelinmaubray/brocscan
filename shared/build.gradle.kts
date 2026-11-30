@@ -76,6 +76,7 @@ kotlin {
 			implementation(libs.sqldelight.native.driver)
 		}
 		jvmMain.dependencies {
+			implementation(libs.mp3spi)
 			implementation(libs.sqldelight.sqlite.driver)
 		}
         commonTest.dependencies {

@@ -7,7 +7,7 @@ import org.koin.core.annotation.Singleton
 import kotlin.time.Clock
 
 @Singleton
-class SpotRepository(private val brocDatabase: BrocDatabase) {
+class SpotRepository(brocDatabase: BrocDatabase) {
 	private val spotQueries = brocDatabase.database.spotQueries
 
 	fun getAllSpots(): List<Spot> = spotQueries.selectAllSpots().executeAsList()
@@ -17,9 +17,7 @@ class SpotRepository(private val brocDatabase: BrocDatabase) {
 	fun getSpotByNumber(number: String): Spot? = spotQueries.selectSpotByNumber(number).executeAsOneOrNull()
 
 	fun getSpotByCode(code: String): Spot? = spotQueries.selectSpotByCode(code).executeAsOneOrNull()
-
-	fun countScannedSpots(entryId: String): Long = spotQueries.countScannedSpotsByEntry(entryId).executeAsOne()
-
+	
 	fun addSpots(spots: List<Spot>) {
 		spotQueries.transaction {
 			spots.forEach { spot ->

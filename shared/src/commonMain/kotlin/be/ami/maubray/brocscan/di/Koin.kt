@@ -8,8 +8,8 @@ import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.KoinApplication
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Singleton
-import org.koin.core.context.GlobalContext
 import org.koin.dsl.KoinAppDeclaration
+import org.koin.mp.KoinPlatformTools
 import org.koin.plugin.module.dsl.startKoin
 
 @Module
@@ -26,6 +26,6 @@ class AppModule {
 object BrocKoinApp
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
-    if (GlobalContext.getOrNull() != null) return
+    if (KoinPlatformTools.defaultContext().getOrNull() != null) return
     startKoin<BrocKoinApp> { appDeclaration() }
 }

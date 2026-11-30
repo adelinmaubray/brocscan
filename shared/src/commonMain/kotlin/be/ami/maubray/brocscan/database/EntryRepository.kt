@@ -13,7 +13,7 @@ class EntryRepository(private val brocDatabase: BrocDatabase) {
 
 	fun getAllEntries(): List<Entry> = entryQueries.selectAllEntries().executeAsList()
 
-	fun observeAllEntries(): Flow<List<Entry>> = entryQueries.selectAllEntries().asFlow().mapToList(Dispatchers.IO)
+	fun observeAllEntries(): Flow<List<Entry>> = entryQueries.selectAllEntries().asFlow().mapToList(Dispatchers.Default)
 
 	fun countEntries(): Long = entryQueries.countEntries().executeAsOne()
 

@@ -18,6 +18,8 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
+            // SQLDelight's native driver (SQLiter) needs the system SQLite at link time
+            linkerOpts("-lsqlite3")
         }
     }
 	

@@ -32,13 +32,18 @@ fun App(contentPadding: Dp = 0.dp) {
 			topBar = { appTopBar() },
 			snackbarHost = { SnackbarHost(snackbar.hostState) }
 		) { paddingValues ->
-			BoxWithConstraints(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+			BoxWithConstraints(
+				modifier = Modifier
+					.padding(paddingValues)
+					.consumeWindowInsets(paddingValues)
+					.fillMaxSize()
+			) {
 				val qrCodeIconSize = maxHeight * 0.35f
 				Column(
 					modifier = Modifier
 						.background(MaterialTheme.colorScheme.background)
-						.padding(contentPadding)
-						.windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+						.padding(contentPadding + 16.dp)
+						.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
 						.fillMaxSize()
 				) {
 					EntryHeader()

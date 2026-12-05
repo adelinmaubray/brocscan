@@ -18,6 +18,9 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
+            // No-op for static frameworks: the real -lsqlite3 lives in
+            // iosApp/Configuration/Config.xcconfig (OTHER_LDFLAGS), where the app is linked.
+            linkerOpts("-lsqlite3")
         }
     }
 	

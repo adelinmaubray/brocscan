@@ -1,10 +1,12 @@
+#include "../../version.xcconfig"
+
 TEAM_ID=
 
 PRODUCT_NAME=brocscan
 PRODUCT_BUNDLE_IDENTIFIER=be.ami.maubray.brocscan.brocscan$(TEAM_ID)
 
 CURRENT_PROJECT_VERSION=1
-MARKETING_VERSION=3.0.0
+MARKETING_VERSION=3.0.1
 
 // SQLDelight native driver (SQLiter) is packed in the static Shared framework and needs system SQLite at app link time
 OTHER_LDFLAGS=$(inherited) -lsqlite3

@@ -5,7 +5,7 @@
 **brocscan** is a Kotlin Multiplatform (KMP) application for scanning tickets to enter a second-hand goods event. It imports a list of spots from a tab-separated `.txt` file into a local SQLite database, lets the user select an entry (gate), then validates each spot's QR code (or a typed number plus check code) against the selected entry. It targets **Android**, **iOS**, and **Desktop (JVM)** using Compose Multiplatform for a shared UI.
 
 - **Package**: `be.ami.maubray.brocscan`
-- **Application version**: `3.0.0` (`androidApp` `versionName`, `desktopApp` `packageVersion`)
+- **Application version**: `3.0.1-SNAPSHOT` from `version.xcconfig`, used by Android, the iOS bundle's `BrocscanAppVersion`, and the JVM project; iOS marketing and desktop installer metadata use numeric `3.0.1`
 - **Build system**: Gradle 9.3.1 (Kotlin DSL) with Version Catalogs (`libs.*`); AGP 9.1.1; Kotlin 2.4.10
 - **UI framework**: Compose Multiplatform 1.12.2 (Material 3)
 - **Database**: SQLDelight 2.3.2 (SQLite on every platform)
@@ -235,4 +235,4 @@ When working on tasks that match their domain, consult the corresponding skill b
 - Desktop app main class: `be.ami.maubray.brocscan.MainKt` (`desktopApp/src/main/kotlin/be/ami/maubray/brocscan/main.kt`). Desktop packaging targets DMG, MSI, and DEB.
 - Desktop database: `brocscan.db`, a relative path resolved from the working directory. It is gitignored; `desktopApp/brocscan.db` exists locally.
 - Android: `androidApp` uses `com.android.application` (namespace and applicationId `be.ami.maubray.brocscan`).
-- Application version: `3.0.0`
+- Application version: `3.0.1-SNAPSHOT` from `version.xcconfig`; iOS marketing and desktop installer metadata use numeric `3.0.1`.

@@ -22,12 +22,14 @@ compose.desktop {
 		nativeDistributions {
 			targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
 			packageName = "be.ami.maubray.brocscan"
-			packageVersion = "3.0.0"
+			packageVersion = project.version.toString()
 
 			macOS {
+				dmgPackageVersion = project.version.toString().substringBefore('-')
 				iconFile.set(project.file("icons/icon.icns"))
 			}
 			windows {
+				msiPackageVersion = project.version.toString().substringBefore('-')
 				iconFile.set(project.file("icons/icon.ico"))
 			}
 			linux {

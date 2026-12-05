@@ -4,7 +4,7 @@ Brocscan is a cross-platform app for checking entry tickets at a second-hand goo
 select the entry they are working on, and then scan each QR code, or type the spot number and the last two characters of its code. All data is stored in a local
 SQLite database, and the app keeps a running count of scanned spots per entry.
 
-It runs on **Android**, **iOS** and **desktop (JVM)** from one shared Compose Multiplatform codebase. Current version: **3.0.0**.
+It runs on **Android**, **iOS** and **desktop (JVM)** from one shared Compose Multiplatform codebase. The canonical application version is **3.0.1-SNAPSHOT**, defined in `version.xcconfig` and used by Android, the iOS bundle's `BrocscanAppVersion` key, and the JVM project version. iOS marketing metadata and desktop installer metadata use the numeric version **3.0.1**, as required by those formats.
 
 > The user interface is in French. The examples below quote the UI text as it appears in the app.
 
@@ -173,6 +173,16 @@ Open the project in Android Studio and run the `androidApp` configuration. To bu
 
 The desktop window is always on top. To build installable files, see [Building artifacts](#building-artifacts).
 
+## Bumping application versions
+
+There is no dedicated version-bump command. Update the shared version configuration and the iOS numeric marketing version:
+
+1. Set `APP_VERSION` in the root `version.xcconfig` to the new version, including any suffix, for example `APP_VERSION=3.0.2-SNAPSHOT`. The root `build.gradle.kts` reads this value and assigns it to every Gradle project, so Android's `versionName` and the desktop JVM project/JAR version follow it automatically.
+2. Update `MARKETING_VERSION` in `iosApp/Configuration/Config.xcconfig` to the corresponding numeric version without a suffix, for example `3.0.2`. iOS reads `APP_VERSION` from the included `version.xcconfig` for the `BrocscanAppVersion` bundle key; keep `MARKETING_VERSION` numeric for Apple tooling.
+3. For store submissions, also increment Android's `versionCode` in `androidApp/build.gradle.kts` and iOS's `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig` as required by the respective stores. These are build numbers, separate from the user-facing version.
+4. Do not edit the platform version values in other places: Android and the JVM inherit the Gradle project version. Desktop JARs use the full version, while DMG and MSI metadata use its numeric part (before any `-` suffix).
+5. Verify the Android and desktop builds with `./gradlew :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS`. On macOS, build the iOS scheme in Xcode and confirm its marketing version and `BrocscanAppVersion` bundle value.
+
 ## Building artifacts
 
 Run every command from the repository root with the Gradle wrapper. Outputs are written under each module's `build/` directory.
@@ -184,7 +194,7 @@ Run every command from the repository root with the Gradle wrapper. Outputs are 
 | Android | Release App Bundle (signed when `androidApp/keystore.properties` is set up) | `./gradlew :androidApp:bundleRelease` | `androidApp/build/outputs/bundle/release/androidApp-release.aab` |
 | iOS | Simulator app | `xcodebuild` (see below) | `build/Build/Products/Debug-iphonesimulator/brocscan.app` |
 | iOS | Device or App Store archive | Xcode: **Product → Archive** | `.xcarchive` in the Xcode Organizer |
-| Desktop (JVM) | Runnable JAR | `./gradlew :desktopApp:packageUberJarForCurrentOS` | `desktopApp/build/compose/jars/be.ami.maubray.brocscan-<os>-<arch>-3.0.0.jar` |
+| Desktop (JVM) | Runnable JAR | `./gradlew :desktopApp:packageUberJarForCurrentOS` | `desktopApp/build/compose/jars/be.ami.maubray.brocscan-<os>-<arch>-3.0.1-SNAPSHOT.jar` |
 | Desktop (JVM) | App image (bundled runtime) | `./gradlew :desktopApp:createDistributable` | `desktopApp/build/compose/binaries/main/app/be.ami.maubray.brocscan/` |
 | Desktop (JVM) | Installer: DMG, MSI or DEB | `packageDmg`, `packageMsi` or `packageDeb` on the matching OS | `desktopApp/build/compose/binaries/main/<format>/` |
 
@@ -231,7 +241,7 @@ The Xcode build phase calls `./gradlew :shared:embedAndSignAppleFrameworkForXcod
 ./gradlew :desktopApp:packageDistributionForCurrentOS  # installer for the current OS
 ```
 
-- **JAR**: run it with `java -jar desktopApp/build/compose/jars/be.ami.maubray.brocscan-<os>-<arch>-3.0.0.jar`. This needs an installed Java runtime. The build uses JDK 21.
+- **JAR**: run it with `java -jar desktopApp/build/compose/jars/be.ami.maubray.brocscan-<os>-<arch>-3.0.1-SNAPSHOT.jar`. This needs an installed Java runtime. The build uses JDK 21.
 - **App image**: the folder `desktopApp/build/compose/binaries/main/app/be.ami.maubray.brocscan/` includes its own runtime (`lib/runtime`). Launch the executable in its `bin/` folder; no Java installation is needed.
 - **Installers** are created by `packageDmg` (macOS), `packageMsi` (Windows) and `packageDeb` (Linux). Run each one on the operating system it targets. `packageDeb` needs `dpkg-deb`, so build the DEB on a Debian or Ubuntu system. On Fedora it fails with `Invalid or unsupported type: [deb]`, and `packageDistributionForCurrentOS` fails there for the same reason. Use the app image or the JAR instead.
 - Add `Release` to a task name for release variants, for example `packageReleaseUberJarForCurrentOS` or `packageReleaseDmg`.

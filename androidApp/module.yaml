@@ -1,0 +1,32 @@
+product: android/app
+
+dependencies:
+  - //shared
+  - $libs.androidx.activity.compose
+  - $libs.compose.uiToolingPreview
+
+dependencies@android:
+  - $libs.compose.uiTooling: compile-only
+
+settings:
+  kotlin:
+    version: 2.4.10
+  jvm:
+    release: 11
+  compose:
+    enabled: true
+    version: 1.12.2
+  android:
+    namespace: be.ami.maubray.brocscan
+    applicationId: be.ami.maubray.brocscan
+    compileSdk: 37
+    minSdk: 24
+    targetSdk: 36
+    versionCode: 1
+    versionName: "3.0.1-SNAPSHOT"
+    resourcePackaging:
+      excludes:
+        - /META-INF/{AL2.0,LGPL2.1}
+    signing:
+      enabled: true
+      propertiesFile: ./keystore.properties

@@ -1,0 +1,11 @@
+modules:
+  - androidApp
+  - desktopApp
+  - iosApp
+  - plugins/desktop-packaging
+  - plugins/sqldelight
+  - shared
+
+plugins:
+  - ./plugins/desktop-packaging
+  - ./plugins/sqldelight

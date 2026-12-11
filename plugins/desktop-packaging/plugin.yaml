@@ -1,0 +1,50 @@
+tasks:
+  runnableJar:
+    action: !io.heapy.ktc.plugins.desktoppackaging.copyExecutableJar
+      projectRootDir: ${project.rootDir}
+      versionFile: ${project.rootDir}/version.xcconfig
+      outputDir: ${taskOutputDir}
+      jarBaseName: be.ami.maubray.brocscan
+  appImage:
+    action: !io.heapy.ktc.plugins.desktoppackaging.packageDesktop
+      projectRootDir: ${project.rootDir}
+      moduleRootDir: ${module.rootDir}
+      versionFile: ${project.rootDir}/version.xcconfig
+      outputDir: ${taskOutputDir}
+      appName: be.ami.maubray.brocscan
+      packageName: be.ami.maubray.brocscan
+      packageType: app-image
+  deb:
+    action: !io.heapy.ktc.plugins.desktoppackaging.packageDesktop
+      projectRootDir: ${project.rootDir}
+      moduleRootDir: ${module.rootDir}
+      versionFile: ${project.rootDir}/version.xcconfig
+      outputDir: ${taskOutputDir}
+      appName: be.ami.maubray.brocscan
+      packageName: be.ami.maubray.brocscan
+      packageType: deb
+  dmg:
+    action: !io.heapy.ktc.plugins.desktoppackaging.packageDesktop
+      projectRootDir: ${project.rootDir}
+      moduleRootDir: ${module.rootDir}
+      versionFile: ${project.rootDir}/version.xcconfig
+      outputDir: ${taskOutputDir}
+      appName: be.ami.maubray.brocscan
+      packageName: be.ami.maubray.brocscan
+      packageType: dmg
+  msi:
+    action: !io.heapy.ktc.plugins.desktoppackaging.packageDesktop
+      projectRootDir: ${project.rootDir}
+      moduleRootDir: ${module.rootDir}
+      versionFile: ${project.rootDir}/version.xcconfig
+      outputDir: ${taskOutputDir}
+      appName: be.ami.maubray.brocscan
+      packageName: be.ami.maubray.brocscan
+      packageType: msi
+
+commands:
+  - runnableJar
+  - appImage
+  - deb
+  - dmg
+  - msi

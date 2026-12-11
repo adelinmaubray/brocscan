@@ -1,0 +1,21 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: sqldelight
+  settingsClass: io.heapy.ktc.plugins.sqldelight.SqlDelightSettings
+
+dependencies:
+  - $libs.sqldelight.core: compile-only
+  - $libs.sqldelight.compiler.env: compile-only
+  - $libs.sqldelight.sqlite.3.38.dialect: compile-only
+  - $libs.sql.psi.environment: compile-only
+
+settings:
+  kotlin:
+    version: 2.4.20
+
+test-dependencies:
+  - $libs.sqldelight.core
+  - $libs.sqldelight.compiler.env
+  - $libs.sqldelight.sqlite.3.38.dialect
+  - $libs.sql.psi.environment

@@ -1,0 +1,62 @@
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm]
+
+dependencies:
+  - bom: $libs.koin.bom
+  - $libs.koin.core: exported
+  - $libs.koin.annotations: exported
+  - $libs.koin.compose
+  - $libs.compose.runtime
+  - $libs.compose.foundation
+  - $libs.compose.material3
+  - $libs.compose.materialIconsExtended
+  - $libs.compose.ui
+  - $libs.compose.components.resources
+  - $libs.compose.uiToolingPreview
+  - $libs.kotlinx.datetime
+  - $libs.sqldelight.runtime
+  - $libs.sqldelight.primitive.adapters
+  - $libs.sqldelight.coroutines.extensions
+  - $libs.filekit.dialogs.compose: exported
+  - $libs.qr.kit: exported
+
+dependencies@android:
+  - $libs.compose.uiTooling
+  - $libs.sqldelight.android.driver
+  - $libs.koin.android: exported
+
+dependencies@ios:
+  - $libs.sqldelight.native.driver
+
+dependencies@jvm:
+  - $libs.mp3spi
+  - $libs.sqldelight.sqlite.driver
+
+test-dependencies:
+  - $libs.kotlin.test
+
+settings:
+  kotlin:
+    version: 2.4.10
+    compilerPlugins:
+      - id: io.insert-koin.compiler.plugin
+        dependency: $libs.koin.compiler.plugin
+  compose:
+    enabled: true
+    version: 1.12.2
+    resources:
+      packageName: brocscan.shared.generated.resources
+  android:
+    namespace: be.ami.maubray.brocscan.shared
+    compileSdk: 37
+    minSdk: 24
+  jvm:
+    release: 11
+
+plugins:
+  sqldelight:
+    enabled: true
+    packageName: be.ami.maubray.brocscan
+    className: AppDatabase
+    sourceDirectory: sqldelight

@@ -1,4 +1,5 @@
 *.iml
+# Kotlin Toolchain build output and local task cache
 .kotlin
 .gradle
 **/build/
@@ -23,3 +24,5 @@ desktopApp/brocscan.db
 androidApp/keystore.properties
 *.jks
 *.keystore
+
+*.db

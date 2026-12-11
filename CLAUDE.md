@@ -5,39 +5,41 @@
 **brocscan** is a Kotlin Multiplatform (KMP) application for scanning tickets to enter a second-hand goods event. It imports a list of spots from a tab-separated `.txt` file into a local SQLite database, lets the user select an entry (gate), then validates each spot's QR code (or a typed number plus check code) against the selected entry. It targets **Android**, **iOS**, and **Desktop (JVM)** using Compose Multiplatform for a shared UI.
 
 - **Package**: `be.ami.maubray.brocscan`
-- **Application version**: `3.0.1-SNAPSHOT` from `version.xcconfig`, used by Android, the iOS bundle's `BrocscanAppVersion`, and the JVM project; iOS marketing and desktop installer metadata use numeric `3.0.1`
-- **Build system**: Gradle 9.3.1 (Kotlin DSL) with Version Catalogs (`libs.*`); AGP 9.1.1; Kotlin 2.4.10
+- **Application version**: `3.0.1-SNAPSHOT` from `version.xcconfig`, used by Android, the iOS bundle's `BrocscanAppVersion`, and the desktop JAR; iOS marketing and desktop installer metadata use numeric `3.0.1`
+- **Build system**: Kotlin Toolchain 0.13.0 (`kotlin`, `kotlin.bat`, `project.yaml`, and module `module.yaml` files); the version catalog remains at `gradle/libs.versions.toml`
 - **UI framework**: Compose Multiplatform 1.12.2 (Material 3)
-- **Database**: SQLDelight 2.3.2 (SQLite on every platform)
+- **Database**: SQLDelight 2.3.2 runtime with the Toolchain code generator on 2.4.0 (SQLite on every platform)
 - **Dependency injection**: Koin 4.2.2 with the Koin Compiler Plugin 1.2.3 (Annotations style)
 - **Android**: minSdk 24, targetSdk 36, compileSdk 37
-- **JVM**: bytecode target 11 (`jvmTarget = JVM_11` in `shared` and `androidApp`); Gradle runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`); CI builds with JDK 25
+- **JVM**: bytecode target 11 in `shared` and `androidApp`; the Toolchain wrapper and CI use JDK 25
 - **Language**: user-facing strings are in French; code comments and identifiers are in English
 
 ## Module Structure
 
 ```
 brocscan/
-├── androidApp/          # Android application module (com.android.application)
-├── desktopApp/          # Desktop (JVM) application module (Compose Desktop)
-├── iosApp/              # Xcode project (SwiftUI host for the Shared framework)
-├── shared/              # Shared KMP module (core logic + UI + DB + DI)
-│   └── src/
-│       ├── commonMain/  # Shared code across all platforms
-│       ├── androidMain/ # Android actuals + Android SQLite driver
-│       ├── iosMain/     # iOS actuals + Native SQLite driver + MainViewController.kt
-│       └── jvmMain/     # JVM/Desktop actuals + JDBC SQLite driver
-├── .github/workflows/   # CI: Android debug build + iOS simulator build
-├── gradle/              # Gradle wrapper + version catalog (libs.versions.toml)
-├── build.gradle.kts     # Root build file (plugins only)
-└── settings.gradle.kts  # Project settings; includes androidApp, desktopApp, shared
+├── kotlin, kotlin.bat    # Pinned Kotlin Toolchain wrappers
+├── project.yaml          # App modules and local plugins
+├── androidApp/           # Android app, resources and module.yaml
+├── desktopApp/           # JVM app, src/main.kt, icons and module.yaml
+├── iosApp/               # SwiftUI host, src/, module.xcodeproj and module.yaml
+├── plugins/              # SQLDelight code generation and desktop packaging
+├── shared/               # Shared KMP logic, UI, database and DI
+│   ├── src/              # Common Kotlin sources
+│   ├── src@android/      # Android actuals and SQLite driver
+│   ├── src@ios/          # iOS actuals, SQLite driver and MainViewController.kt
+│   ├── src@jvm/          # JVM actuals and SQLite driver
+│   ├── composeResources/ # Shared Compose resources
+│   └── sqldelight/       # Entry.sq and Spot.sq
+├── gradle/               # Dependency version catalog only
+└── version.xcconfig      # Canonical app, marketing and build versions
 ```
 
 ### Shared Module Source Sets
 
-`shared` uses the `com.android.kotlin.multiplatform.library` plugin (namespace `be.ami.maubray.brocscan.shared`). Its targets are Android, JVM, `iosArm64`, and `iosSimulatorArm64` (static framework named `Shared`).
+`shared/module.yaml` configures Android, JVM, `iosArm64`, and `iosSimulatorArm64` targets.
 
-- **`commonMain`** — All shared code (package `be.ami.maubray.brocscan`):
+- **`shared/src`** — All common code (package `be.ami.maubray.brocscan`):
   - `App.kt` — Main `@Composable` entry point `App(contentPadding)`: top bar, snackbar host, global `Modal()`, screen layout
   - `Platform.kt`, `DeviceVibrator.kt`, `SoundPlayer.kt` — `expect` declarations: `getPlatform()`, `createDeviceVibrator()`, `createSoundPlayer()`
   - `di/Koin.kt` — Koin setup: `AppModule`, `@KoinApplication BrocKoinApp`, `initKoin()`
@@ -47,11 +49,11 @@ brocscan/
   - `composable/` — Reusable components: `Modal.kt`, `RadioGroup.kt`
   - `composable/layout/` — Screen sections: `TopBar`, `EntryHeader`, `QrCodeScannerIcon`, `QrCodeReader`, `ManualEntry`, `DataActions`
   - `style/` — `ColorScheme.kt` (`appColorScheme`, `RED`, `GREEN`), `Font.kt` (`appTypography()`, bundled Baloo Chettan 2)
-  - `sqldelight/be/ami/maubray/brocscan/` — SQLDelight schema and queries (`Entry.sq`, `Spot.sq`)
-  - `composeResources/` — Compose Multiplatform resources (`drawable/`, `font/`, `files/sounds/`), accessed through the generated `brocscan.shared.generated.resources.Res`
-- **`androidMain`** — `Platform.android.kt`; `DeviceVibrator.android.kt` (`AndroidVibratorContext`, set in `MainActivity`); `SoundPlayer.android.kt` (`MediaPlayer` reading the compose resources from assets); `database/DatabaseDriver.android.kt` (`AndroidSqliteDriver`)
-- **`iosMain`** — `Platform.ios.kt`; `DeviceVibrator.ios.kt`; `SoundPlayer.ios.kt` (`AVAudioPlayer`); `database/DatabaseDriver.ios.kt` (`NativeSqliteDriver`); `MainViewController.kt` (calls `initKoin()`, then `App()`)
-- **`jvmMain`** — `Platform.jvm.kt`; `DeviceVibrator.jvm.kt` (no-op); `SoundPlayer.jvm.kt` (`javax.sound.sampled` Clip, MP3 decoded via `mp3spi`); `database/DatabaseDriver.jvm.kt` (`JdbcSqliteDriver`, creates the schema when the DB file is new)
+  - `shared/composeResources/` — Compose resources (`drawable/`, `font/`, `files/sounds/`), accessed through `brocscan.shared.generated.resources.Res`
+  - `shared/sqldelight/be/ami/maubray/brocscan/` — SQLDelight schemas and queries (`Entry.sq`, `Spot.sq`)
+- **`shared/src@android`** — Android actuals, `AndroidVibratorContext`, `AndroidSqliteDriver`, and Android sound playback
+- **`shared/src@ios`** — iOS actuals, `NativeSqliteDriver`, and `MainViewController.kt`
+- **`shared/src@jvm`** — JVM actuals, `JdbcSqliteDriver`, and desktop sound playback
 
 There are only three `expect` declarations (`getPlatform`, `createDeviceVibrator`, `createSoundPlayer`). Database drivers are not expect/actual: each platform provides its own `@Configuration` Koin module (see Dependency Injection).
 
@@ -66,23 +68,23 @@ There are only three `expect` declarations (`getPlatform`, `createDeviceVibrator
 
 ## Key Dependencies
 
-Managed via Gradle Version Catalog (`gradle/libs.versions.toml`). Versions are declared only there.
+Resolved through the retained version catalog (`gradle/libs.versions.toml`).
 
-- **Compose** (`commonMain`): runtime, foundation, material3, material-icons-extended, UI, components-resources, ui-tooling-preview; `ui-tooling` in `androidMain`
-- **DI**: Koin BOM, `koin-core`, `koin-annotations`, `koin-compose` (`commonMain`); `koin-android` (`androidMain`); Koin Compiler Plugin (applied in `shared` only)
-- **Database**: SQLDelight `runtime`, `primitive-adapters`, `coroutines-extensions` (`commonMain`); `android-driver` (Android), `native-driver` (iOS), `sqlite-driver` (JVM)
+- **Compose** (`shared/src`): runtime, foundation, material3, material-icons-extended, UI, components-resources, ui-tooling-preview; `ui-tooling` in `shared/src@android`
+- **DI**: Koin BOM, `koin-core`, `koin-annotations`, `koin-compose` (`shared/src`); `koin-android` (`shared/src@android`); Koin Compiler Plugin (applied in `shared` only)
+- **Database**: SQLDelight `runtime`, `primitive-adapters`, `coroutines-extensions` (`shared/src`); `android-driver` (`shared/src@android`), `native-driver` (`shared/src@ios`), `sqlite-driver` (`shared/src@jvm`)
 - **Files**: FileKit `filekit-dialogs` and `filekit-dialogs-compose` (exposed as `api` from `shared`)
 - **QR code scanning**: `qr-kit` (`qrscanner.QrScanner`, exposed as `api` from `shared`)
 - **Audio (JVM only)**: `mp3spi`, so `javax.sound` can play MP3
 - **Logging (desktop only)**: `slf4j-nop` silences SLF4J
 - **Utilities**: `kotlinx-datetime`
-- **Testing**: `kotlin-test` is declared for `commonTest`, but no test sources exist yet
+- **Testing**: SQLDelight plugin code generation has JVM tests; application domain/UI tests are not present
 
 ## Dependency Injection (Koin)
 
 Current setup (verified in the code):
 
-- The Koin Compiler Plugin is applied in `shared/build.gradle.kts` (alias `koinCompiler`, declared `apply false` in the root build). `androidApp` and `desktopApp` don't apply it, and all Koin definitions live in `shared`.
+- The Koin Compiler Plugin is configured in `shared/module.yaml`. `androidApp` and `desktopApp` don't apply it, and all Koin definitions live in `shared`.
 - `di/Koin.kt` holds:
   - `AppModule` (`@Module @ComponentScan("be.ami.maubray.brocscan")`): provides the `DeviceVibrator` and `SoundPlayer` singletons through `createDeviceVibrator()` and `createSoundPlayer()`.
   - `BrocKoinApp` (`@KoinApplication(modules = [AppModule::class])`).
@@ -93,10 +95,10 @@ Current setup (verified in the code):
 
 Guidelines:
 
-- Before changing dependency injection, inspect Gradle dependencies and existing definitions to confirm the setup; don't assume.
+- Before changing dependency injection, inspect module dependencies and existing definitions to confirm the setup; don't assume.
 - Use Koin Annotations style, not the DSL, for Koin definitions. The one DSL call, `startKoin`, comes from the Compiler Plugin's DSL. Don't mix styles or migrate existing code unless requested.
-- New services: annotate with `@Singleton` in their package (`singleton/` or `database/`). `@ComponentScan` picks them up. Platform-only bindings go in a `@Configuration` module in the platform source set.
-- Prefer constructor injection and keep definitions with their owning feature or Gradle module. Use the Koin API appropriate to each entry point rather than `KoinComponent`.
+- New services: annotate with `@Singleton` in their package (`singleton/` or `database/`). `@ComponentScan` picks them up. Platform-only bindings go in a `@Configuration` module in the corresponding `shared/src@...` directory.
+- Prefer constructor injection and keep definitions with their owning feature or Toolchain module. Use the Koin API appropriate to each entry point rather than `KoinComponent`.
 - Don't add Koin KSP artifacts; the Compiler Plugin provides the compile-time checks. Consult the matching Koin skill below for setup, migrations, implementation, or diagnosis.
 
 ## FileKit (Kotlin Multiplatform file APIs)
@@ -113,7 +115,7 @@ Guidelines:
 - Platform setup: `FileKit.init(appId = ...)` on JVM desktop, Linux native, and Windows native before using app
   directories. On Android, `FileKit.init(activity)` before calling suspend dialog APIs (Compose launchers do it for you).
 - Some APIs are platform-specific (for example, the file saver is not available on JS/Wasm; use `FileKit.download`).
-  Check https://filekit.mintlify.app/platform-support before using an API in `commonMain`.
+  Check https://filekit.mintlify.app/platform-support before using an API in `shared/src`.
 - Project usage: `singleton/FileManagement.kt`. The import uses `rememberFilePickerLauncher(type = FileKitType.File(extensions = listOf("txt")), onError = …)`. The export uses `FileKit.openFileSaver` with `writeString`.
 - Init calls: `FileKit.init(this)` in `MainActivity`; `FileKit.init(appId = "be.ami.maubray.brocscan")` in `desktopApp/.../main.kt`. There is no init call on iOS.
 
@@ -121,11 +123,11 @@ Guidelines:
 
 ### Kotlin Style
 
-- **Indentation**: 4 spaces per the standard. The existing code mixes tabs and spaces (most `commonMain` files use tabs), so match the file you're editing.
+- **Indentation**: 4 spaces per the standard. Match the formatting of the common or platform source file you're editing.
 - **Naming**: camelCase for functions/variables, PascalCase for classes/composables
 - **Imports**: Grouped and sorted (standard library → third-party → project)
 - **Composables**: Function-style composables with `@Composable` annotation, PascalCase names
-- **Expect/Actual**: Use `expect` in `commonMain` and `actual` in platform-specific source sets for platform-specific behavior
+- **Expect/Actual**: Use `expect` in `shared/src` and `actual` in the matching `shared/src@...` directory for platform behavior
 
 ### Compose Guidelines
 
@@ -138,8 +140,8 @@ Guidelines:
 
 ### SQLDelight
 
-- Schema files live in `shared/src/commonMain/sqldelight/be/ami/maubray/brocscan/` (`Entry.sq`, `Spot.sq`). The generated database class is `AppDatabase` in package `be.ami.maubray.brocscan`.
-- Generated code is in `shared/build/generated/sqldelight/` and is regenerated on build.
+- Schema files live in `shared/sqldelight/be/ami/maubray/brocscan/` (`Entry.sq`, `Spot.sq`). The generated database class is `AppDatabase` in package `be.ami.maubray.brocscan`.
+- The local `plugins/sqldelight` plugin generates the Kotlin sources and wires them into `shared`; regenerate them with the Kotlin Toolchain build.
 - Use typed queries defined in `.sq` files. Call them only through the repositories in `database/`.
 - Custom column types are mapped in `database/BrocDatabase.kt`: `Int` columns use `IntColumnAdapter`, and `Spot.scanned` is a `LocalDateTime` stored as an ISO-8601 string.
 - There are no migrations yet (no `.sqm` files). The desktop driver creates the schema only when the DB file is missing and never migrates an existing file. Installed apps keep their existing schema too. Add a migration before changing a table that already shipped.
@@ -153,52 +155,51 @@ Guidelines:
 ### Build commands
 
 ```bash
-# Build all platforms
-./gradlew assemble
+# List modules and local plugin commands
+./kotlin show modules
 
 # Build Android debug APK
-./gradlew :androidApp:assembleDebug
+./kotlin build -m androidApp -v debug
+
+# Build Android release APK and App Bundle
+./kotlin build -m androidApp -v release
+./kotlin package -m androidApp -f aab
 
 # Run Desktop app
-./gradlew :desktopApp:run
-
-# Run Desktop app with hot reload
-./gradlew :desktopApp:hotRun
+./kotlin run -m desktopApp
 
 # Package a Desktop distribution (run on the matching host OS)
-./gradlew :desktopApp:packageDistributionForCurrentOS
-./gradlew :desktopApp:packageDmg   # macOS: DMG
-./gradlew :desktopApp:packageMsi   # Windows: MSI
-./gradlew :desktopApp:packageDeb   # Linux: DEB
-./gradlew :desktopApp:packageUberJarForCurrentOS
+./kotlin do runnableJar
+./kotlin do appImage
+./kotlin do deb   # Debian/Ubuntu with dpkg-deb
+./kotlin do dmg   # macOS
+./kotlin do msi   # Windows with WiX available to jpackage
+
+# Test the SQLDelight local plugin
+./kotlin test --include-module sqldelight --platform jvm
 
 # Run iOS (requires Xcode)
-open iosApp/iosApp.xcodeproj
+open iosApp/module.xcodeproj
 ```
 
 ### CI
 
 `.github/workflows/build.yml` runs on every push except `release/**`:
 
-- **Android**: `./gradlew :androidApp:assembleDebug` on Ubuntu with JDK 25.
-- **iOS**: `xcodebuild` of the `iosApp` scheme for `iphonesimulator` on macOS, with the Kotlin/Native cache (`~/.konan`).
+- **Android**: Toolchain debug/release builds and App Bundle packaging on Ubuntu with JDK 25.
+- **iOS**: `xcodebuild` of the Toolchain-managed `iosApp` scheme for `iphonesimulator` on macOS.
+- **Desktop**: DEB, DMG and MSI installer commands on Linux, macOS and Windows hosts.
 
-Reproduce these commands locally before pushing when you change build files.
-
-### Gradle wrapper
-
-- Use `./gradlew` (Unix) or `gradlew.bat` (Windows). The wrapper is Gradle 9.3.1.
-- JVM toolchain is resolved via `foojay-resolver-convention` (toolchain 21, vendor Azul, in `gradle/gradle-daemon-jvm.properties`).
-- The configuration cache and build cache are enabled (`gradle.properties`). Keep build logic configuration-cache compatible.
+The wrappers require JDK 25 and Python 3; native iOS builds require macOS/Xcode, and each installer must be built on its target OS.
 
 ## Adding New Features
 
-1. **Shared logic/UI**: Add files in `shared/src/commonMain/kotlin/be/ami/maubray/brocscan/`, in the package that matches the role (see Shared Module Source Sets).
-2. **Platform-specific code**: Use `expect` in `commonMain` and `actual` in the platform source sets. For platform-only bindings (for example, a new SQL driver), add a `@Configuration` Koin module in that platform's source set.
+1. **Shared logic/UI**: Add files in `shared/src/be/ami/maubray/brocscan/`, in the package that matches the role (see Shared Module Source Sets).
+2. **Platform-specific code**: Use `expect` in `shared/src` and `actual` in `shared/src@android`, `shared/src@ios` or `shared/src@jvm`. For platform-only bindings (for example, a new SQL driver), add a `@Configuration` Koin module in that platform's source directory.
 3. **New composables**: Reusable pieces go in `composable/`; screen sections go in `composable/layout/`.
 4. **New services or state**: Add a `@Singleton` class in `singleton/`. Put data access in a repository under `database/`.
 5. **New models**: There is no `model/` package. Table types are generated by SQLDelight from the `.sq` files (`Entry`, `Spot`). Add a `model/` package only for types that aren't database rows.
-6. **Database changes**: Update the `.sq` files in `sqldelight/`, build to regenerate, and add a migration for any change to an existing table (see SQLDelight).
+6. **Database changes**: Update the `.sq` files in `shared/sqldelight/`, build to regenerate, and add a migration for any change to an existing table (see SQLDelight).
 
 ## Agent Skills
 
@@ -224,15 +225,14 @@ When working on tasks that match their domain, consult the corresponding skill b
 
 ## Known Gaps
 
-- **No tests**: `kotlin-test` is declared for `commonTest`, but there are no test sources.
+- **No application tests**: SQLDelight plugin code generation has JVM tests, but the app's domain/UI code has no tests yet.
 - **No SQLDelight migrations**: see the SQLDelight section before changing a table.
 
 ## Important Notes
 
-- The root `build.gradle.kts` only declares plugins (`apply false`); all logic is in module-level build files
-- Version catalog aliases are accessed via `libs.*` (e.g., `libs.plugins.composeMultiplatform`)
-- iOS app is configured in `iosApp/` (Xcode project). It embeds the `Shared` framework and shows `MainViewControllerKt.MainViewController()` through `ComposeView` in `ContentView.swift`.
-- Desktop app main class: `be.ami.maubray.brocscan.MainKt` (`desktopApp/src/main/kotlin/be/ami/maubray/brocscan/main.kt`). Desktop packaging targets DMG, MSI, and DEB.
-- Desktop database: `brocscan.db`, a relative path resolved from the working directory. It is gitignored; `desktopApp/brocscan.db` exists locally.
-- Android: `androidApp` uses `com.android.application` (namespace and applicationId `be.ami.maubray.brocscan`).
-- Application version: `3.0.1-SNAPSHOT` from `version.xcconfig`; iOS marketing and desktop installer metadata use numeric `3.0.1`.
+- Version catalog references use `$libs.*`; `version.xcconfig` is the canonical source for app, iOS marketing and platform build versions. `tools/sync-version.py` updates the Android module's literal version settings before every wrapper command.
+- The iOS app lives in `iosApp/module.xcodeproj`; its SwiftUI `ContentView` imports `KotlinModules` and hosts `MainViewControllerKt.MainViewController()`.
+- Desktop app main class: `be.ami.maubray.brocscan.MainKt` (`desktopApp/src/main.kt`). The local packaging plugin supports the runnable JAR, app image, DMG, MSI and DEB.
+- Desktop database: `brocscan.db`, a relative path resolved from the working directory; it is gitignored.
+- Android: `androidApp` is an `android/app` module with namespace and application ID `be.ami.maubray.brocscan`.
+- Release AABs can use optional `androidApp/keystore.properties`; this pinned Toolchain release leaves release APKs unsigned even when signing is configured.

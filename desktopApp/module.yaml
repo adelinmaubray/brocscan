@@ -1,0 +1,21 @@
+product: jvm/app
+
+dependencies:
+  - //shared
+  - $libs.compose.uiToolingPreview
+  - $libs.compose.desktop.current.os
+  - $libs.slf4j.nop
+
+settings:
+  kotlin:
+    version: 2.4.10
+  jvm:
+    release: 11
+    mainClass: be.ami.maubray.brocscan.MainKt
+  compose:
+    enabled: true
+    version: 1.12.2
+
+plugins:
+  desktop-packaging:
+    enabled: true

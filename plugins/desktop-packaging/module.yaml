@@ -1,0 +1,8 @@
+product: jvm/amper-plugin
+
+pluginInfo:
+  id: desktop-packaging
+
+settings:
+  kotlin:
+    version: 2.4.21

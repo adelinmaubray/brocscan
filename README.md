@@ -4,7 +4,7 @@ Brocscan is a cross-platform app for checking entry tickets at a second-hand goo
 select the entry they are working on, and then scan each QR code, or type the spot number and the last two characters of its code. All data is stored in a local
 SQLite database, and the app keeps a running count of scanned spots per entry.
 
-It runs on **Android**, **iOS** and **desktop (JVM)** from one shared Compose Multiplatform codebase. The canonical application version is **3.0.1-SNAPSHOT**, defined in `version.xcconfig` and used by Android, the iOS bundle's `BrocscanAppVersion` key, and the JVM project version. iOS marketing metadata and desktop installer metadata use the numeric version **3.0.1**, as required by those formats.
+It runs on **Android**, **iOS** and **desktop (JVM)** from one shared Compose Multiplatform codebase. The canonical application version is **3.0.1-SNAPSHOT**, defined in `version.xcconfig` and used by Android, the iOS bundle's `BrocscanAppVersion` key, and the desktop JAR. iOS marketing metadata and desktop installer metadata use the numeric version **3.0.1**, as required by those formats.
 
 > The user interface is in French. The examples below quote the UI text as it appears in the app.
 
@@ -84,26 +84,28 @@ On the main screen:
 
 | Platform      | Host                                                    | Database driver                  | Distribution                            |
 |---------------|---------------------------------------------------------|----------------------------------|-----------------------------------------|
-| Android       | `androidApp/` (`MainActivity`), minSdk 24, targetSdk 36 | `AndroidSqliteDriver`            | APK and App Bundle via Gradle           |
-| iOS           | `iosApp/` (SwiftUI host for `MainViewController`)       | `NativeSqliteDriver`             | Xcode project                           |
-| Desktop (JVM) | `desktopApp/` (`main`)                                  | `JdbcSqliteDriver` (SQLite file) | DMG (macOS), MSI (Windows), DEB (Linux) |
+| Android       | `androidApp/` (`MainActivity`), minSdk 24, targetSdk 36 | `AndroidSqliteDriver`            | APK and App Bundle via Kotlin Toolchain |
+| iOS           | `iosApp/` (SwiftUI host for `MainViewController`)       | `NativeSqliteDriver`             | Toolchain-managed Xcode project         |
+| Desktop (JVM) | `desktopApp/` (`main`)                                  | `JdbcSqliteDriver` (SQLite file) | JAR, app image, DMG, MSI, DEB           |
 
 ### Modules
 
 ```text
 brocscan/
-├── androidApp/   Android application (MainActivity, manifest, resources)
-├── desktopApp/   Desktop application (main(), packaging config, icons)
-├── iosApp/       Xcode project that hosts the shared Compose UI
-└── shared/       Kotlin Multiplatform module with the app logic and UI
-    └── src/
-        ├── commonMain/   UI, domain logic, SQLDelight schema, Koin setup
-        ├── androidMain/  Android implementations (SQLite driver, vibration, sound)
-        ├── iosMain/      iOS implementations and MainViewController
-        └── jvmMain/      Desktop implementations (SQLite driver, sound)
+├── kotlin, kotlin.bat  Pinned Kotlin Toolchain wrappers
+├── project.yaml        Root module and local-plugin registry
+├── androidApp/         Android app module, manifest, resources and `module.yaml`
+├── desktopApp/         JVM app module, `src/main.kt`, icons and `module.yaml`
+├── iosApp/             SwiftUI host, `src/`, Xcode project and `module.yaml`
+├── plugins/            SQLDelight codegen and desktop packaging plugins
+└── shared/             KMP module, `module.yaml`, `composeResources/`, `sqldelight/`
+    ├── src/             Common Kotlin sources
+    ├── src@android/     Android actuals and SQLite driver
+    ├── src@ios/         iOS actuals, SQLite driver and `MainViewController`
+    └── src@jvm/         Desktop actuals and SQLite driver
 ```
 
-The main packages under `shared/src/commonMain/kotlin/be/ami/maubray/brocscan/` are:
+The main packages under `shared/src/be/ami/maubray/brocscan/` are:
 
 | Package       | Purpose                                                                                                                                                              |
 |---------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -116,7 +118,7 @@ The main packages under `shared/src/commonMain/kotlin/be/ami/maubray/brocscan/` 
 
 ### Data model
 
-The schema is defined in `shared/src/commonMain/sqldelight/`:
+The schema is defined in `shared/sqldelight/`:
 
 - **`entry`**: `id`, `total` (number of spots in the entry) and `scanned` (number of spots scanned so far).
 - **`spot`**: `number`, `user`, `entry` (foreign key to `entry`, deleted with it), `code` (unique), `scanned` (timestamp, `NULL` until the spot is scanned) and
@@ -132,122 +134,124 @@ each platform's entry point: `MainActivity` on Android, `main()` on desktop and 
 
 | Component                              | Version             |
 |----------------------------------------|---------------------|
+| Kotlin Toolchain CLI                   | 0.13.0              |
 | Kotlin                                 | 2.4.10              |
 | Compose Multiplatform                  | 1.12.2 (Material 3) |
-| Android Gradle Plugin                  | 9.1.1               |
-| Gradle wrapper                         | 9.3.1               |
-| SQLDelight                             | 2.3.2               |
+| SQLDelight runtime                     | 2.3.2               |
+| SQLDelight code generator              | 2.4.0               |
 | Koin (Annotations and Compiler Plugin) | 4.2.2 / 1.2.3       |
 | FileKit (file picker and saver)        | 0.17.1              |
 | qr-kit (QR scanner)                    | 3.1.3               |
 | kotlinx-datetime                       | 0.8.0               |
 
-Versions are defined in `gradle/libs.versions.toml`.
+Library versions are defined in `gradle/libs.versions.toml`. Application, iOS marketing and platform build versions are defined in `version.xcconfig`; the wrapper synchronizes Android's literal `module.yaml` values before running the Toolchain.
 
 ## Getting started
 
 ### Prerequisites
 
-- **JDK**: the Gradle daemon is pinned to JDK 21 in `gradle/gradle-daemon-jvm.properties`, and Gradle downloads it if needed. CI builds with JDK 25.
-- **Android**: an Android SDK. Android Studio installs one. Gradle reads its location from `local.properties`, which is not committed.
-- **iOS**: macOS with Xcode. Gradle downloads the Kotlin/Native toolchain on the first build.
-- **Desktop installers**: build each installer on the operating system it targets.
+- **JDK 25**: required by the pinned Kotlin Toolchain wrapper and `jpackage` packaging tasks.
+- **Python 3**: the wrapper uses `tools/sync-version.py` to copy version values into Android's `module.yaml`.
+- **Android**: an installed Android SDK and platform tools; Android Studio can install them.
+- **iOS**: macOS with Xcode. The iOS app uses the Toolchain-managed project at `iosApp/module.xcodeproj`.
+- **Desktop installers**: build each installer on its target OS; DEB packaging also requires `dpkg-deb`.
 
-Use the included Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows). No separate Gradle install is needed.
+Use the pinned wrapper (`./kotlin`, or `kotlin.bat` on Windows). It downloads the Kotlin Toolchain distribution on first use; no Gradle installation is needed.
 
 ### Android
 
-Open the project in Android Studio and run the `androidApp` configuration. To build installable files, see [Building artifacts](#building-artifacts).
+Build the Android app with `./kotlin build --module androidApp --variant debug`. To create a Play Store bundle, use `./kotlin package --module androidApp --format aab`.
 
 ### iOS
 
-1. Open `iosApp/iosApp.xcodeproj` in Xcode.
+1. Open `iosApp/module.xcodeproj` in Xcode.
 2. To run on a physical device, set your development team (`TEAM_ID`) in `iosApp/Configuration/Config.xcconfig`.
-3. Run the `iosApp` scheme. A build phase runs `./gradlew :shared:embedAndSignAppleFrameworkForXcode` to build the `Shared` framework.
+3. Run the `iosApp` scheme. Its build phase calls the pinned wrapper's `toolxcode-integration` command to build and embed the shared framework.
 
 ### Desktop
 
 ```bash
-./gradlew :desktopApp:run
+./kotlin run --module desktopApp
 ```
 
 The desktop window is always on top. To build installable files, see [Building artifacts](#building-artifacts).
 
 ## Bumping application versions
 
-There is no dedicated version-bump command. Update the shared version configuration and the iOS numeric marketing version:
+`version.xcconfig` is the canonical version source. Update these values together when preparing a release:
 
-1. Set `APP_VERSION` in the root `version.xcconfig` to the new version, including any suffix, for example `APP_VERSION=3.0.2-SNAPSHOT`. The root `build.gradle.kts` reads this value and assigns it to every Gradle project, so Android's `versionName` and the desktop JVM project/JAR version follow it automatically.
-2. Update `MARKETING_VERSION` in `iosApp/Configuration/Config.xcconfig` to the corresponding numeric version without a suffix, for example `3.0.2`. iOS reads `APP_VERSION` from the included `version.xcconfig` for the `BrocscanAppVersion` bundle key; keep `MARKETING_VERSION` numeric for Apple tooling.
-3. For store submissions, also increment Android's `versionCode` in `androidApp/build.gradle.kts` and iOS's `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig` as required by the respective stores. These are build numbers, separate from the user-facing version.
-4. Do not edit the platform version values in other places: Android and the JVM inherit the Gradle project version. Desktop JARs use the full version, while DMG and MSI metadata use its numeric part (before any `-` suffix).
-5. Verify the Android and desktop builds with `./gradlew :androidApp:assembleDebug :desktopApp:packageUberJarForCurrentOS`. On macOS, build the iOS scheme in Xcode and confirm its marketing version and `BrocscanAppVersion` bundle value.
+```properties
+APP_VERSION=3.0.2-SNAPSHOT
+MARKETING_VERSION=3.0.2
+CURRENT_PROJECT_VERSION=2
+ANDROID_VERSION_CODE=2
+```
+
+`APP_VERSION` is the full version used by Android, the iOS `BrocscanAppVersion` key, and the desktop JAR. `MARKETING_VERSION` must be numeric for iOS and native installers. The wrapper runs `tools/sync-version.py` before every Toolchain command to synchronize `APP_VERSION` and `ANDROID_VERSION_CODE` into Android's literal `module.yaml`; do not edit those copied values directly. `CURRENT_PROJECT_VERSION` and `ANDROID_VERSION_CODE` are independent store build numbers.
 
 ## Building artifacts
 
-Run every command from the repository root with the Gradle wrapper. Outputs are written under each module's `build/` directory.
+Run commands from the repository root with `./kotlin` (or `kotlin.bat` on Windows). Build outputs are under the root `build/tasks/` directory.
 
 | Platform | Artifact | Command | Output |
 |---|---|---|---|
-| Android | Debug APK (signed with the debug key) | `./gradlew :androidApp:assembleDebug` | `androidApp/build/outputs/apk/debug/androidApp-debug.apk` |
-| Android | Release APK (signed when `androidApp/keystore.properties` is set up) | `./gradlew :androidApp:assembleRelease` | `androidApp/build/outputs/apk/release/androidApp-release.apk` |
-| Android | Release App Bundle (signed when `androidApp/keystore.properties` is set up) | `./gradlew :androidApp:bundleRelease` | `androidApp/build/outputs/bundle/release/androidApp-release.aab` |
+| Android | Debug APK | `./kotlin build -m androidApp -v debug` | `build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.apk` |
+| Android | Release APK | `./kotlin build -m androidApp -v release` | `build/tasks/_androidApp_buildAndroidRelease/gradle-project-release-unsigned.apk` |
+| Android | Release App Bundle | `./kotlin package -m androidApp -f aab` | `build/tasks/_androidApp_bundleAndroid/gradle-project-release.aab` |
 | iOS | Simulator app | `xcodebuild` (see below) | `build/Build/Products/Debug-iphonesimulator/brocscan.app` |
 | iOS | Device or App Store archive | Xcode: **Product → Archive** | `.xcarchive` in the Xcode Organizer |
-| Desktop (JVM) | Runnable JAR | `./gradlew :desktopApp:packageUberJarForCurrentOS` | `desktopApp/build/compose/jars/be.ami.maubray.brocscan-<os>-<arch>-3.0.1-SNAPSHOT.jar` |
-| Desktop (JVM) | App image (bundled runtime) | `./gradlew :desktopApp:createDistributable` | `desktopApp/build/compose/binaries/main/app/be.ami.maubray.brocscan/` |
-| Desktop (JVM) | Installer: DMG, MSI or DEB | `packageDmg`, `packageMsi` or `packageDeb` on the matching OS | `desktopApp/build/compose/binaries/main/<format>/` |
+| Desktop (JVM) | Runnable JAR | `./kotlin do runnableJar` | `build/tasks/_desktopApp_runnableJar@desktop-packaging/be.ami.maubray.brocscan-linux-x64-3.0.1-SNAPSHOT.jar` |
+| Desktop (JVM) | App image | `./kotlin do appImage` | `build/tasks/_desktopApp_appImage@desktop-packaging/be.ami.maubray.brocscan/` |
+| Desktop (JVM) | DMG, MSI or DEB | `./kotlin do dmg`, `msi` or `deb` on the matching host | `build/tasks/_desktopApp_<format>@desktop-packaging/` |
 
 ### Android
 
 ```bash
-./gradlew :androidApp:assembleDebug     # debug APK
-./gradlew :androidApp:assembleRelease   # release APK
-./gradlew :androidApp:bundleRelease     # release App Bundle for the Play Console
+./kotlin build -m androidApp -v debug    # debug APK
+./kotlin build -m androidApp -v release  # release APK
+./kotlin package -m androidApp -f aab    # release App Bundle
 ```
 
-- Install a debug build on a connected device with `adb install androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
-- **Release signing**: copy `androidApp/keystore.properties.example` to `androidApp/keystore.properties` and fill in your keystore path, passwords and key alias as plain `key=value` lines. A relative `storeFile` is resolved from `androidApp/`. Both the properties file and keystore files (`*.jks`) are git-ignored. Without the properties file, release artifacts are unsigned and must be signed before installing or uploading.
-- Debug and release builds share the application ID `be.ami.maubray.brocscan`. Android won't install a release build over a debug build because the signatures differ, so uninstall the debug build first.
-- Release builds are not minified (`isMinifyEnabled = false`).
+- Install the debug build with `adb install build/tasks/_androidApp_buildAndroidDebug/gradle-project-debug.apk`.
+- **Release signing**: copy `androidApp/keystore.properties.example` to `androidApp/keystore.properties` and fill in the keystore path, passwords and alias. The file and keystore are git-ignored. Without credentials, both release outputs are unsigned. With credentials, the App Bundle is signed; this pinned Toolchain release still emits the release APK unsigned.
+- Debug and release builds share application ID `be.ami.maubray.brocscan`. Release shrinking and obfuscation are disabled by the ProGuard rules.
 
 ### iOS
 
-iOS artifacts require macOS and Xcode.
+iOS builds require macOS and Xcode. Set `TEAM_ID` in `iosApp/Configuration/Config.xcconfig` for device and archive builds. For a simulator build, run:
 
-1. Set your development team (`TEAM_ID`) in `iosApp/Configuration/Config.xcconfig`. This is required for device and archive builds.
-2. For a simulator build, run the same command as CI:
+```bash
+xcodebuild build \
+  -project iosApp/module.xcodeproj \
+  -scheme iosApp \
+  -configuration Debug \
+  -sdk iphonesimulator \
+  -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO \
+  -derivedDataPath build
+```
 
-   ```bash
-   xcodebuild build \
-     -project iosApp/iosApp.xcodeproj \
-     -scheme iosApp \
-     -configuration Debug \
-     -sdk iphonesimulator \
-     -destination 'generic/platform=iOS Simulator' \
-     CODE_SIGNING_ALLOWED=NO \
-     -derivedDataPath build
-   ```
-
-3. For a device or App Store build, select the `iosApp` scheme and a destination in Xcode, then choose **Product → Archive**. Distribute the archive from the Organizer.
-
-The Xcode build phase calls `./gradlew :shared:embedAndSignAppleFrameworkForXcode` to build the `Shared` framework. That task reads environment variables that Xcode sets, so build the app through Xcode rather than running the task by hand.
+The project build phase invokes `kotlin toolxcode-integration` through the pinned wrapper; it does not call Gradle. Device and App Store builds use the `iosApp` scheme and Xcode's **Product → Archive** flow.
 
 ### Desktop (JVM)
 
 ```bash
-./gradlew :desktopApp:packageUberJarForCurrentOS   # single runnable JAR
-./gradlew :desktopApp:createDistributable          # app image with a bundled runtime
-./gradlew :desktopApp:packageDistributionForCurrentOS  # installer for the current OS
+./kotlin run -m desktopApp
+./kotlin do runnableJar
+./kotlin do appImage
+./kotlin do deb  # Debian/Ubuntu with dpkg-deb
+./kotlin do dmg  # macOS
+./kotlin do msi  # Windows with WiX available to jpackage
 ```
 
-- **JAR**: run it with `java -jar desktopApp/build/compose/jars/be.ami.maubray.brocscan-<os>-<arch>-3.0.1-SNAPSHOT.jar`. This needs an installed Java runtime. The build uses JDK 21.
-- **App image**: the folder `desktopApp/build/compose/binaries/main/app/be.ami.maubray.brocscan/` includes its own runtime (`lib/runtime`). Launch the executable in its `bin/` folder; no Java installation is needed.
-- **Installers** are created by `packageDmg` (macOS), `packageMsi` (Windows) and `packageDeb` (Linux). Run each one on the operating system it targets. `packageDeb` needs `dpkg-deb`, so build the DEB on a Debian or Ubuntu system. On Fedora it fails with `Invalid or unsupported type: [deb]`, and `packageDistributionForCurrentOS` fails there for the same reason. Use the app image or the JAR instead.
-- Add `Release` to a task name for release variants, for example `packageReleaseUberJarForCurrentOS` or `packageReleaseDmg`.
+The JAR uses the full `APP_VERSION` and needs a Java runtime. The app image bundles a runtime. Installers use numeric `MARKETING_VERSION`, the package identity `be.ami.maubray.brocscan`, and the matching `icon.icns`, `icon.ico` or `icon.png`; each native installer must be built on its target operating system.
+
+## CI
+
+`.github/workflows/build.yml` uses the pinned wrapper, JDK 25 and Python 3. It tests SQLDelight code generation, builds Android debug/release outputs and an App Bundle, builds the iOS simulator app on macOS, and packages DEB, DMG and MSI artifacts on Linux, macOS and Windows runners respectively.
 
 ## Permissions
 
 - **Android**: `CAMERA` (QR scanning) and `VIBRATE` (feedback).
-- **iOS**: camera access, described by `NSCameraUsageDescription` in `Info.plist`.
+- **iOS**: camera access, described by `NSCameraUsageDescription` in `iosApp/src/Info.plist`.
 
